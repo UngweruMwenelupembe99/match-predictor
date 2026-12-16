@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Match predictor</title>
+<meta name="description" content="Football match predictor for 22 European leagues.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0c2e20;--band:#103a29;--card:#14452f;--line:#2a6448;--ink:#f2f7f3;--dim:#a9c7b6;--acc:#ffd23f;--home:#ffd23f;--draw:#cfe3d7;--away:#6fd3ff;--bad:#ff8a7a;--good:#7cf0a4}
+@media(prefers-color-scheme:light){:root:not([data-theme=dark]){color-scheme:light;--bg:#f3f7f4;--band:#e4efe8;--card:#fff;--line:#c4d9cc;--ink:#0d2b1e;--dim:#4d6b5b;--acc:#0c6b3f;--home:#c58a00;--draw:#6b8577;--away:#0a7bb0;--bad:#b3261e;--good:#11804a}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,5vw,48px)}h2{font-size:28px;margin-bottom:12px}h3{font-size:20px;margin-bottom:8px}
+main{max-width:1240px;margin:0 auto;padding:20px 16px 48px}
+section{margin-top:28px}
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
+.sub{color:var(--dim);margin:6px 0 0}
+.pick{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:20px}
+label{display:block;font-size:14px;color:var(--dim);margin-bottom:4px}
+select,input{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-height:44px}
+select:focus,input:focus,button:focus{outline:2px solid var(--acc);outline-offset:2px}
+button{font:inherit;font-weight:600;min-height:44px;padding:10px 16px;border-radius:8px;border:0;background:var(--acc);color:#10251a;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.board{margin-top:20px;background:var(--band);border:1px solid var(--line);border-radius:14px;padding:20px}
+.vs{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:12px;text-align:center}
+.vs .t{font-family:"Barlow Condensed";font-size:clamp(26px,4.5vw,44px);font-weight:700;line-height:1}
+.vs .xg{color:var(--dim);font-size:15px;margin-top:4px}
+.vs .mid{font-family:"Barlow Condensed";font-size:18px;color:var(--dim)}
+.bar{display:flex;height:46px;border-radius:8px;overflow:hidden;margin-top:18px;font-weight:600}
+.bar div{display:flex;align-items:center;justify-content:center;color:#10251a;font-size:15px;white-space:nowrap;overflow:hidden}
+.legend{display:flex;justify-content:space-between;color:var(--dim);font-size:14px;margin-top:6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line)}
+th{color:var(--dim);font-weight:500;font-size:14px}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.big{font-family:"Barlow Condensed";font-size:22px;font-weight:700}
+.cs{display:grid;grid-template-columns:28px repeat(6,minmax(0,1fr));gap:3px;font-size:13px;text-align:center;font-variant-numeric:tabular-nums}
+.cs div{padding:6px 0;border-radius:4px}
+.cs .h{color:var(--dim);background:none}
+.form{display:flex;gap:4px;flex-wrap:wrap}
+.form span{width:30px;height:30px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;color:#10251a}
+.W{background:var(--good)}.D{background:var(--draw)}.L{background:var(--bad)}
+.note{color:var(--dim);font-size:14px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:12px;align-items:end}
+.pos{color:var(--good);font-weight:600}.neg{color:var(--bad);font-weight:600}
+.scroll{overflow-x:auto}
+details{margin-top:12px}summary{cursor:pointer;color:var(--dim);min-height:44px;display:flex;align-items:center}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:12px}
+.stats div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px}
+.stats b{display:block;font-family:"Barlow Condensed";font-size:28px}
+#status{color:var(--dim)}
+@media(max-width:700px){.pick{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--dim)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:no-preference){.bar div{transition:width .3s}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<main>
+  <div class="top">
+    <div>
+      <h1>Match predictor</h1>
+      <p class="sub">Goal-model probabilities, team records and a market check for 22 European leagues. <span id="asof"></span></p>
+    </div>
+    <span id="status">Loading data…</span>
+  </div>
+
+  <div class="pick">
+    <div><label for="lg">League</label><select id="lg"></select></div>
+    <div><label for="ht">Home team</label><select id="ht"></select></div>
+    <div><label for="at">Away team</label><select id="at"></select></div>
+  </div>
+
+  <div class="board" id="board">
+    <div class="vs">
+      <div><div class="t" id="hn">Home</div><div class="xg" id="hx"></div></div>
+      <div class="mid">vs</div>
+      <div><div class="t" id="an">Away</div><div class="xg" id="ax"></div></div>
+    </div>
+    <div class="bar" id="bar"></div>
+    <div class="legend"><span>Home win</span><span>Draw</span><span>Away win</span></div>
+  </div>
+
+  <section>
+    <div class="grid">
+      <div class="card">
+        <h3>Goals markets</h3>
+        <table><thead><tr><th>Market</th><th class="n">Model</th><th class="n">Market</th><th class="n">Fair odds</th></tr></thead><tbody id="mk"></tbody></table>
+        <p class="note">"Market" fills in when you enter bookmaker odds below. Fair odds use the market figure when there is one, otherwise the model.</p>
+      </div>
+      <div class="card">
+        <h3>Correct score</h3>
+        <div class="cs" id="cs"></div>
+        <p class="note">Rows are home goals, columns away goals. <span id="topcs"></span></p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Past records</h2>
+    <div class="grid" id="rec"></div>
+  </section>
+
+  <section>
+    <h2>Check a price</h2>
+    <div class="card">
+      <p class="note" style="margin-top:0">The betting market predicts better than this model (see the notes at the bottom). Enter a bookmaker's 1X2 and over/under 2.5 odds and the tool works out the market's fair probability for every other market, including both teams to score and correct score.</p>
+      <div class="row">
+        <div><label for="o1">Home odds</label><input id="o1" inputmode="decimal" placeholder="2.10"></div>
+        <div><label for="ox">Draw odds</label><input id="ox" inputmode="decimal" placeholder="3.40"></div>
+        <div><label for="o2">Away odds</label><input id="o2" inputmode="decimal" placeholder="3.50"></div>
+        <div><label for="oo">Over 2.5 odds</label><input id="oo" inputmode="decimal" placeholder="1.90"></div>
+        <div><label for="ou">Under 2.5 odds</label><input id="ou" inputmode="decimal" placeholder="1.95"></div>
+      </div>
+      <div class="row" style="margin-top:16px">
+        <div><label for="pm">Your pick</label><select id="pm"></select></div>
+        <div><label for="po">Odds offered</label><input id="po" inputmode="decimal" placeholder="1.85"></div>
+        <div><label for="ps">Stake (units)</label><input id="ps" inputmode="decimal" value="1"></div>
+        <div><button id="log" type="button">Log this pick</button></div>
+      </div>
+      <p id="verdict" class="big" style="margin:16px 0 0"></p>
+      <p id="vnote" class="note"></p>
+    </div>
+  </section>
+
+  <section>
+    <h2>Pick log</h2>
+    <div class="stats" id="lstats"></div>
+    <div class="card scroll" style="margin-top:12px">
+      <table class="stack"><thead><tr><th>Date</th><th>Match</th><th>Pick</th><th class="n">Odds</th><th class="n">Stake</th><th class="n">Closing odds</th><th>Result</th><th class="n">CLV</th><th class="n">Profit</th><th></th></tr></thead><tbody id="lb"></tbody></table>
+      <p class="note" id="lnote">Add the closing odds just before kickoff and the result after the match. Closing line value (CLV) shows whether you beat the final price, which is the best early sign of a real edge. Picks are saved in this browser only: back them up now and then.</p>
+      <div style="display:flex;gap:12px;flex-wrap:wrap"><button id="exp" type="button" class="ghost">Back up picks</button><label class="ghost" style="display:inline-flex;align-items:center;min-height:44px;padding:10px 16px;border:1px solid var(--line);border-radius:8px;color:var(--ink);font-weight:600;cursor:pointer;margin:0">Restore from backup<input id="imp" type="file" accept=".json,application/json" style="display:none"></label></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>How far to trust the model</h2>
+    <div class="card">
+      <p style="margin-top:0">The model rates each team's attack and defence from results over the last three years, weighting recent matches more (a result from a year ago counts half), and blends in this season's expected goals (xG). Tested on 7,612 matches from 2025/26, predicted two weeks ahead each time:</p>
+      <ul>
+        <li>Its home, draw and away probabilities are well calibrated: when it says 45%, the home side won about 45% of the time.</li>
+        <li>It is less accurate than the closing betting market for 1X2 and over/under 2.5.</li>
+        <li>It slightly underrates goals: both teams scored in about 55% of matches, against the model's 52%.</li>
+        <li>Backing every pick where the model saw 10%+ more value than the closing price lost about 19% on 1X2 and 13% on over/under. When the model and the market disagree, the market is usually right.</li>
+        <li>Fair prices worked out from bookmaker odds predicted both teams to score better than the model did.</li>
+      </ul>
+      <p class="note">Use the model to understand a match and the market check to price it. A pick is worth making when you know something the market doesn't price yet, such as a confirmed lineup or late team news. Serie C isn't covered because no free results-and-odds data exists for it. Data from Football-Data.co.uk, refreshed automatically every week. Currently up to <span id="asof2"></span>.</p>
+    </div>
+  </section>
+</main>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pct=p=>(p*100).toFixed(p>=.995||p<.005?1:0)+'%';
+const MAXG=10;
+let MODEL=null,MATCHES=null,DB=null,BETS=[],cur=null;
+
+function pmf(l){const a=[Math.exp(-l)];for(let k=1;k<=MAXG;k++)a.push(a[k-1]*l/k);return a}
+function matrix(lh,la,rho){const ph=pmf(lh),pa=pmf(la),P=[];let s=0;
+  for(let i=0;i<=MAXG;i++){P.push([]);for(let j=0;j<=MAXG;j++){let v=ph[i]*pa[j];
+    if(i==0&&j==0)v*=1-lh*la*rho;else if(i==0&&j==1)v*=1+lh*rho;else if(i==1&&j==0)v*=1+la*rho;else if(i==1&&j==1)v*=1-rho;
+    P[i].push(v);s+=v}}
+  for(const r of P)for(let j=0;j<r.length;j++)r[j]/=s;return P}
+const MK=[
+ ['H','Home win',(i,j)=>i>j],['D','Draw',(i,j)=>i==j],['A','Away win',(i,j)=>i<j],
+ ['1X','Home or draw',(i,j)=>i>=j],['X2','Away or draw',(i,j)=>i<=j],
+ ['BY','Both teams to score: yes',(i,j)=>i>0&&j>0],['BN','Both teams to score: no',(i,j)=>!(i>0&&j>0)],
+ ['O15','Over 1.5 goals',(i,j)=>i+j>1],['U15','Under 1.5 goals',(i,j)=>i+j<2],
+ ['O25','Over 2.5 goals',(i,j)=>i+j>2],['U25','Under 2.5 goals',(i,j)=>i+j<3],
+ ['O35','Over 3.5 goals',(i,j)=>i+j>3],['U35','Under 3.5 goals',(i,j)=>i+j<4],
+ ['HO05','Home team to score',(i,j)=>i>0],['AO05','Away team to score',(i,j)=>j>0],
+ ['HCS','Home clean sheet',(i,j)=>j==0],['ACS','Away clean sheet',(i,j)=>i==0],
+ ['HO15','Home over 1.5 goals',(i,j)=>i>1],['AO15','Away over 1.5 goals',(i,j)=>j>1]];
+function markets(P){const o={};for(const[k,,f]of MK){let s=0;for(let i=0;i<=MAXG;i++)for(let j=0;j<=MAXG;j++)if(f(i,j))s+=P[i][j];o[k]=s}return o}
+function nm(f,x){ // Nelder-Mead, 2D
+  let s=[x,[x[0]+.2,x[1]],[x[0],x[1]+.2]].map(p=>({p,v:f(p)}));
+  for(let it=0;it<200;it++){s.sort((a,b)=>a.v-b.v);const c=[(s[0].p[0]+s[1].p[0])/2,(s[0].p[1]+s[1].p[1])/2];
+    const mv=(t)=>[c[0]+t*(s[2].p[0]-c[0]),c[1]+t*(s[2].p[1]-c[1])];
+    let r=mv(-1),rv=f(r);
+    if(rv<s[0].v){const e=mv(-2),ev=f(e);s[2]=ev<rv?{p:e,v:ev}:{p:r,v:rv}}
+    else if(rv<s[1].v)s[2]={p:r,v:rv};
+    else{const k=mv(.5),kv=f(k);if(kv<s[2].v)s[2]={p:k,v:kv};else{for(let q=1;q<3;q++){s[q].p=[(s[q].p[0]+s[0].p[0])/2,(s[q].p[1]+s[0].p[1])/2];s[q].v=f(s[q].p)}}}
+    if(Math.abs(s[2].v-s[0].v)<1e-12)break}
+  s.sort((a,b)=>a.v-b.v);return s[0].p}
+const num=id=>{const v=parseFloat(String($(id).value).replace(',','.'));return v>1?v:null};
+
+function boot(){
+  const L=MODEL.leagues.slice().sort((a,b)=>order(a.code)-order(b.code));
+  $('lg').innerHTML=L.map(l=>`<option value="${esc(l.code)}">${esc(l.name)}</option>`).join('');
+  $('pm').innerHTML=MK.map(([k,n])=>`<option value="${k}">${esc(n)}</option>`).join('');
+  let saved={};try{saved=JSON.parse(localStorage.getItem('mp-sel')||'{}')}catch(e){}
+  if(saved.lg&&L.some(l=>l.code==saved.lg))$('lg').value=saved.lg;
+  fillTeams(saved);
+  for(const id of['lg'])$(id).addEventListener('change',()=>{fillTeams({});update()});
+  for(const id of['ht','at'])$(id).addEventListener('change',update);
+  for(const id of['o1','ox','o2','oo','ou','po','ps','pm'])$(id).addEventListener('input',update);
+  $('pm').addEventListener('change',update);
+  $('log').addEventListener('click',logPick);
+  $('asof').textContent='Data up to '+fmtDate(MODEL.asof)+'.';$('asof2').textContent=fmtDate(MODEL.asof);
+  update();
+}
+function order(c){return['E0','SP1','I1','D1','F1','I2','E1','SP2','D2','F2','N1','P1','B1','T1','G1','SC0','E2','E3','EC','SC1','SC2','SC3'].indexOf(c)}
+function fmtDate(s){const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})}
+function league(){return MODEL.leagues.find(l=>l.code==$('lg').value)}
+function fillTeams(saved){const T=Object.keys(league().teams).sort();
+  const o=T.map(t=>`<option>${esc(t)}</option>`).join('');$('ht').innerHTML=o;$('at').innerHTML=o;
+  $('ht').value=saved.ht&&T.includes(saved.ht)?saved.ht:T[0];$('at').value=saved.at&&T.includes(saved.at)?saved.at:T[1]}
+
+function update(){
+  const l=league(),h=$('ht').value,a=$('at').value;
+  try{localStorage.setItem('mp-sel',JSON.stringify({lg:l.code,ht:h,at:a}))}catch(e){}
+  const th=l.teams[h],ta=l.teams[a];
+  const lh=Math.exp(l.base+l.home+th[0]+ta[1]),la=Math.exp(l.base+ta[0]+th[1]);
+  const P=matrix(lh,la,l.rho),M=markets(P);
+  // market fit
+  let Q=null,QM=null;const o1=num('o1'),ox=num('ox'),o2=num('o2'),oo=num('oo'),ou=num('ou');
+  if(o1&&ox&&o2){const s=1/o1+1/ox+1/o2,tH=1/o1/s,tA=1/o2/s;let tO=null;if(oo&&ou)tO=(1/oo)/(1/oo+1/ou);
+    const f=x=>{const m=markets(matrix(Math.exp(x[0]),Math.exp(x[1]),l.rho));let e=(m.H-tH)**2+(m.A-tA)**2;
+      e+=tO==null?((Math.exp(x[0])+Math.exp(x[1]))-(lh+la))**2*.01:(m.O25-tO)**2;return e};
+    const x=nm(f,[Math.log(lh),Math.log(la)]);QM=matrix(Math.exp(x[0]),Math.exp(x[1]),l.rho);Q=markets(QM);Q._l=[Math.exp(x[0]),Math.exp(x[1])];Q._full=tO!=null}
+  cur={l,h,a,M,Q,lh,la};
+  $('hn').textContent=h;$('an').textContent=a;
+  $('hx').textContent=`Expected goals ${lh.toFixed(2)}`;$('ax').textContent=`Expected goals ${la.toFixed(2)}`;
+  $('bar').innerHTML=[['H','var(--home)'],['D','var(--draw)'],['A','var(--away)']].map(([k,c])=>`<div style="width:${M[k]*100}%;background:${c}">${pct(M[k])}</div>`).join('');
+  $('mk').innerHTML=MK.filter(([k])=>!['1X','X2','BN','U15','U35','HO15','AO15'].includes(k)).map(([k,n])=>{const q=Q?Q[k]:null,b=q??M[k];
+    return `<tr><td>${esc(n)}</td><td class="n">${pct(M[k])}</td><td class="n">${q==null?'–':pct(q)}</td><td class="n">${(1/b).toFixed(2)}</td></tr>`}).join('');
+  const S=QM||P;let best=[];let cells='<div class="h"></div>'+[0,1,2,3,4,5].map(j=>`<div class="h">${j}</div>`).join('');
+  const mx=Math.max(...S.slice(0,6).flatMap(r=>r.slice(0,6)));
+  for(let i=0;i<6;i++){cells+=`<div class="h">${i}</div>`;for(let j=0;j<6;j++){const v=S[i][j];best.push([v,i,j]);
+    const al=Math.min(1,v/mx);cells+=`<div style="background:color-mix(in srgb,var(--acc) ${Math.round(al*85)}%,transparent);color:${al>.5?'#10251a':'var(--ink)'}">${(v*100).toFixed(1)}</div>`}}
+  $('cs').innerHTML=cells;best.sort((x,y)=>y[0]-x[0]);
+  $('topcs').textContent=`${QM?'From the market prices. ':''}Most likely: `+best.slice(0,3).map(([v,i,j])=>`${i}-${j} (${(v*100).toFixed(1)}%)`).join(', ')+'.';
+  records(l,h,a);verdict();
+}
+
+function records(l,h,a){
+  const sc=MODEL.season||'2627',SEASON_START=`20${sc.slice(0,2)}-07-01`;
+  if(!MATCHES){$('rec').innerHTML='<div class="card note">Loading match history…</div>';return}
+  const season=MATCHES.filter(m=>m[0]==l.code&&m[1]>=SEASON_START);
+  const card=(t,side)=>{const all=season.filter(m=>m[2]==t||m[3]==t);
+    const res=m=>{const gf=m[2]==t?m[4]:m[5],ga=m[2]==t?m[5]:m[4];return gf>ga?'W':gf==ga?'D':'L'};
+    const last=all.slice(-6);
+    const venue=all.filter(m=>side=='home'?m[2]==t:m[3]==t);
+    const st=arr=>{if(!arr.length)return null;let w=0,d=0,gf=0,ga=0,b=0,o=0,xf=0,xa=0,xn=0;
+      for(const m of arr){const r=res(m);if(r=='W')w++;else if(r=='D')d++;const f=m[2]==t?m[4]:m[5],g=m[2]==t?m[5]:m[4];gf+=f;ga+=g;if(f>0&&g>0)b++;if(f+g>2)o++;
+        if(m[6]!=null){xf+=m[2]==t?m[6]:m[7];xa+=m[2]==t?m[7]:m[6];xn++}}
+      const n=arr.length;return{n,w,d,l:n-w-d,gf:gf/n,ga:ga/n,b:b/n,o:o/n,xf:xn?xf/xn:null,xa:xn?xa/xn:null}};
+    const A=st(all),V=st(venue);
+    const row=(lab,f)=>`<tr><td>${lab}</td><td class="n">${A?f(A):'–'}</td><td class="n">${V?f(V):'–'}</td></tr>`;
+    return `<div class="card"><h3>${esc(t)}</h3>
+      <div class="form" aria-label="Last six results">${last.map(m=>{const r=res(m);const opp=m[2]==t?m[3]:m[2];return `<span class="${r}" title="${esc((m[2]==t?'vs ':'at ')+opp+' '+m[4]+'-'+m[5])}">${r}</span>`}).join('')||'<span class="note">No matches this season</span>'}</div>
+      <p class="note" style="margin:6px 0 8px">Last ${last.length} league results, oldest first.</p>
+      <table><thead><tr><th>This season</th><th class="n">All</th><th class="n">${side=='home'?'At home':'Away'}</th></tr></thead><tbody>
+      ${row('Played (W-D-L)',s=>`${s.n} (${s.w}-${s.d}-${s.l})`)}
+      ${row('Goals for / against',s=>`${s.gf.toFixed(2)} / ${s.ga.toFixed(2)}`)}
+      ${row('xG for / against',s=>s.xf==null?'–':`${s.xf.toFixed(2)} / ${s.xa.toFixed(2)}`)}
+      ${row('Both teams scored',s=>pct(s.b))}
+      ${row('Over 2.5 goals',s=>pct(s.o))}
+      </tbody></table></div>`};
+  const h2h=MATCHES.filter(m=>(m[2]==h&&m[3]==a)||(m[2]==a&&m[3]==h)).slice(-6).reverse();
+  const hc=`<div class="card"><h3>Head to head</h3>${h2h.length?`<table><thead><tr><th>Date</th><th>Match</th><th class="n">Score</th></tr></thead><tbody>${h2h.map(m=>`<tr><td>${esc(fmtDate(m[1]))}</td><td>${esc(m[2])} v ${esc(m[3])}</td><td class="n">${m[4]}-${m[5]}</td></tr>`).join('')}</tbody></table>
+    <p class="note">Both teams scored in ${h2h.filter(m=>m[4]>0&&m[5]>0).length} of ${h2h.length}; over 2.5 goals in ${h2h.filter(m=>m[4]+m[5]>2).length} of ${h2h.length}. Small samples like this say little on their own.</p>`:'<p class="note">No league meetings in the last four seasons.</p>'}</div>`;
+  $('rec').innerHTML=card(h,'home')+card(a,'away')+hc;
+}
+
+function verdict(){
+  const k=$('pm').value,po=num('po'),c=cur;const name=MK.find(m=>m[0]==k)[1];
+  if(!c){return}
+  const pm=c.M[k],pq=c.Q?c.Q[k]:null;
+  if(!po){$('verdict').textContent=`${name}: model ${pct(pm)}`+(pq!=null?`, market ${pct(pq)}`:'');$('vnote').textContent='Enter the odds offered to see whether the price is fair.';return}
+  const imp=1/po,ref=pq??pm,edge=po*ref-1;
+  $('verdict').innerHTML=`${esc(name)} at ${po.toFixed(2)}: <span class="${edge>0?'pos':'neg'}">${edge>0?'+':''}${(edge*100).toFixed(1)}% vs ${pq!=null?'market fair price':'model'}</span>`;
+  const parts=[`The price implies ${pct(imp)}. Model says ${pct(pm)} (fair odds ${(1/pm).toFixed(2)}).`];
+  if(pq!=null)parts.push(`Market fair probability is ${pct(pq)} (fair odds ${(1/pq).toFixed(2)})${c.Q._full?'':', using 1X2 odds only; add over/under odds for goals markets'}.`);
+  else parts.push('Add the 1X2 and over/under odds above to compare against the market, which is the stronger guide.');
+  if(pq!=null&&Math.abs(pm-pq)>.06)parts.push('The model and the market disagree a lot here. In testing, the market was usually right.');
+  $('vnote').textContent=parts.join(' ');
+}
+
+// pick log (saved in this browser)
+const KEY='mp-bets-v1';
+function loadBets(){try{BETS=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){BETS=[]}BETS.sort((a,b)=>b.placed.localeCompare(a.placed))}
+function saveBets(){try{localStorage.setItem(KEY,JSON.stringify(BETS));return true}catch(e){$('lnote').textContent='Your browser blocked saving. Picks will be lost when you close the page.';return false}}
+function initDb(){loadBets();drawLog()}
+function logPick(){
+  if(!cur)return;const po=num('po');if(!po){$('vnote').textContent='Enter the odds offered before logging the pick.';return}
+  const k=$('pm').value,st=parseFloat($('ps').value)||1;
+  const id='b'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  const now=new Date(),placed=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}T${now.toTimeString().slice(0,5)}`;
+  BETS.unshift({id,placed,league:cur.l.code,home:cur.h,away:cur.a,market:k,odds:po,stake:st,model:+cur.M[k].toFixed(4),mkt:cur.Q?+cur.Q[k].toFixed(4):null,close:null,result:''});
+  if(saveBets())$('vnote').textContent='Pick logged.';drawLog();
+}
+function drawLog(){
+  const lab=k=>MK.find(m=>m[0]==k)?.[1]||k;
+  const pl=b=>b.result=='won'?b.stake*(b.odds-1):b.result=='lost'?-b.stake:b.result=='void'?0:null;
+  const clv=b=>b.close>1?b.odds/b.close-1:null;
+  $('lb').innerHTML=BETS.map(b=>{const p=pl(b),c=clv(b);return `<tr data-id="${esc(b.id)}"><td>${esc(b.placed.slice(0,10))}</td><td>${esc(b.home)} v ${esc(b.away)}</td><td>${esc(lab(b.market))}</td><td class="n">${Number(b.odds).toFixed(2)}</td><td class="n">${esc(b.stake)}</td>
+    <td class="n"><input aria-label="Closing odds" class="cl" inputmode="decimal" style="width:90px;min-height:36px;padding:6px" value="${b.close?esc(b.close):''}"></td>
+    <td><select aria-label="Result" class="rs" style="min-height:36px;padding:6px">${['','won','lost','void'].map(r=>`<option value="${r}"${b.result==r?' selected':''}>${r?r[0].toUpperCase()+r.slice(1):'Pending'}</option>`).join('')}</select></td>
+    <td class="n ${c==null?'':c>0?'pos':'neg'}">${c==null?'–':(c>0?'+':'')+(c*100).toFixed(1)+'%'}</td><td class="n ${p==null?'':p>=0?'pos':'neg'}">${p==null?'–':(p>0?'+':'')+p.toFixed(2)}</td>
+    <td><button class="ghost del" type="button" style="min-height:36px;padding:6px 10px">Delete</button></td></tr>`}).join('')||'<tr><td colspan="10" class="note">No picks logged yet.</td></tr>';
+  const settled=BETS.filter(b=>pl(b)!=null),wc=BETS.filter(b=>clv(b)!=null);
+  const st=settled.reduce((s,b)=>s+Number(b.stake),0),pr=settled.reduce((s,b)=>s+pl(b),0);
+  const ac=wc.length?wc.reduce((s,b)=>s+clv(b),0)/wc.length:null;
+  $('lstats').innerHTML=[['Picks logged',BETS.length],['Settled',settled.length],['Profit (units)',settled.length?(pr>0?'+':'')+pr.toFixed(2):'–'],['Return on stake',st?((pr/st*100).toFixed(1)+'%'):'–'],['Average CLV',ac==null?'–':((ac>0?'+':'')+(ac*100).toFixed(1)+'%')],['Beat the close',wc.length?`${wc.filter(b=>clv(b)>0).length} of ${wc.length}`:'–']]
+    .map(([a,b])=>`<div><span class="note">${a}</span><b>${b}</b></div>`).join('');
+}
+$('lb').addEventListener('change',e=>{const tr=e.target.closest('tr');if(!tr)return;const b=BETS.find(x=>x.id==tr.dataset.id);if(!b)return;
+  if(e.target.classList.contains('cl')){const v=parseFloat(e.target.value.replace(',','.'));b.close=v>1?v:null}
+  if(e.target.classList.contains('rs'))b.result=e.target.value;
+  saveBets();drawLog()});
+$('lb').addEventListener('click',e=>{if(!e.target.classList.contains('del'))return;const tr=e.target.closest('tr');
+  if(e.target.dataset.sure){BETS=BETS.filter(x=>x.id!=tr.dataset.id);saveBets();drawLog()}else{e.target.dataset.sure=1;e.target.textContent='Sure?'}});
+$('exp').addEventListener('click',()=>{const u=URL.createObjectURL(new Blob([JSON.stringify(BETS,null,1)],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download='pick-log.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)});
+$('imp').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const x=JSON.parse(await f.text());if(!Array.isArray(x))throw 0;
+  const ids=new Set(BETS.map(b=>b.id));for(const b of x)if(b&&b.id&&b.placed&&!ids.has(b.id))BETS.push(b);BETS.sort((a,b)=>b.placed.localeCompare(a.placed));saveBets();drawLog();$('lnote').textContent='Picks imported.'}catch(err){$('lnote').textContent='That file is not a pick log.'}e.target.value=''});
+async function getJSON(u){const r=await fetch(u);if(!r.ok)throw new Error(u);return r.json()}
+getJSON('data/model.json').then(m=>{MODEL=m;$('status').textContent='Loading match history…';boot();
+  return getJSON('data/matches.json')}).then(x=>{MATCHES=x;$('status').textContent='';update()}).catch(e=>{$('status').textContent='Could not load the data. Reload the page to try again.'});
+initDb();
+}
+</script>
+
+</body>
+</html>
