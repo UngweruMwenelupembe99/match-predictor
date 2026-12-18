@@ -1,0 +1,37 @@
+name: Watch news and prices
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"   # every 15 minutes (GitHub can start scheduled runs a few minutes late)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: data-writes
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests
+      - run: python scripts/watch.py
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      - name: Commit new data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/watch.json data/watch_state.json
+          git diff --cached --quiet && echo "No changes" && exit 0
+          git commit -m "Update fixtures, prices and line-ups [skip ci]"
+          git pull --rebase -X ours origin main || { git rebase --abort; exit 1; }
+          git push

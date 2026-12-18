@@ -7,6 +7,21 @@ A football match prediction page for 22 European leagues (Premier League, La Lig
 - `scripts/update.py` downloads results from [Football-Data.co.uk](https://www.football-data.co.uk/) and refits the model.
 - `.github/workflows/update-data.yml` runs the update every Tuesday and commits the new data. Run it by hand from the Actions tab with "Run workflow".
 
+## News and price watcher
+
+`scripts/watch.py` runs every 15 minutes (`.github/workflows/watch.yml`) and fills the "This week" table:
+
+- **Price moves**: DraftKings opening and current odds for every fixture, via ESPN's public match data. A price that shortens by 4+ percentage points since it opened is flagged.
+- **Line-ups**: about an hour before kick-off it reads the confirmed XIs and compares them with each team's usual starters (players who started at least 3 of the last 6 league games). Two or more missing regulars, or a new goalkeeper, is flagged, along with whether the price has moved since.
+- **Injuries**: Premier League doubts from the official Fantasy Premier League feed, for players with at least half the available minutes.
+- **Rotation risk**: a cup or European match within 3 days before or 4 days after.
+
+Picks you log after clicking a match in "This week" get their closing odds and result filled in automatically, so the pick log shows your closing line value without extra typing.
+
+**Phone alerts (optional):** create a Telegram bot with @BotFather, send it a message, then add two repository secrets under Settings > Secrets and variables > Actions: `TELEGRAM_BOT_TOKEN` (from BotFather) and `TELEGRAM_CHAT_ID` (your chat id). The watcher then messages you when 3+ regulars are missing, a team changes goalkeeper, or a price shortens by 6+ points.
+
+ESPN's match data is free and unofficial, so it can change without notice; if the table stops updating, check the Actions tab.
+
 ## The model
 
 Each team gets an attack and a defence rating, fitted to the last three years of results with recent matches weighted more (half-life one year), with shots on target and this season's expected goals blended in. Goals follow a Poisson distribution with the Dixon-Coles correction for low scores.

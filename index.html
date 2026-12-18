@@ -54,6 +54,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--dim);min-height:44px;
 .stats div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px}
 .stats b{display:block;font-family:"Barlow Condensed";font-size:28px}
 #status{color:var(--dim)}
+#wt tr.ev{cursor:pointer}#wt tr.ev:hover{background:color-mix(in srgb,var(--acc) 10%,transparent)}#wt td{vertical-align:top}#wt td:first-child{padding-left:16px;white-space:nowrap}#wt td.n{white-space:nowrap}.fl{display:block;font-size:14px;margin:2px 0}.fl.hot{color:var(--acc);font-weight:600}.up{color:var(--good)}.dn{color:var(--bad)}
 @media(max-width:700px){.pick{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--dim)}.stack td:empty{display:none}}
 @media(prefers-reduced-motion:no-preference){.bar div{transition:width .3s}}
@@ -69,6 +70,16 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--dim);min-height:44px;
     </div>
     <span id="status">Loading data…</span>
   </div>
+
+  <section id="week" style="margin-top:20px">
+    <h2>This week</h2>
+    <p class="note" style="margin-top:0">Fixtures with DraftKings odds, how the price has moved since it opened, confirmed line-ups against each team's usual XI, injury doubts (Premier League) and rotation risk. Click a match to analyse it below. <span id="wupd"></span></p>
+    <div class="row" style="margin-bottom:12px">
+      <div><label for="wl">League</label><select id="wl"><option value="">All leagues</option></select></div>
+      <div><label for="wf">Show</label><select id="wf"><option value="flag">Only matches with news</option><option value="">All matches</option></select></div>
+    </div>
+    <div class="card scroll" style="max-height:560px;overflow-y:auto;padding:0"><table id="wt"><thead><tr><th style="padding-left:16px">Kick-off</th><th>Match</th><th class="n">Market now (1 / X / 2)</th><th class="n">Since open</th><th>News</th></tr></thead><tbody id="wb"><tr><td colspan="5" class="note" style="padding:16px">Loading fixtures…</td></tr></tbody></table></div>
+  </section>
 
   <div class="pick">
     <div><label for="lg">League</label><select id="lg"></select></div>
@@ -134,7 +145,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--dim);min-height:44px;
     <div class="stats" id="lstats"></div>
     <div class="card scroll" style="margin-top:12px">
       <table class="stack"><thead><tr><th>Date</th><th>Match</th><th>Pick</th><th class="n">Odds</th><th class="n">Stake</th><th class="n">Closing odds</th><th>Result</th><th class="n">CLV</th><th class="n">Profit</th><th></th></tr></thead><tbody id="lb"></tbody></table>
-      <p class="note" id="lnote">Add the closing odds just before kickoff and the result after the match. Closing line value (CLV) shows whether you beat the final price, which is the best early sign of a real edge. Picks are saved in this browser only: back them up now and then.</p>
+      <p class="note" id="lnote">Picks logged from a match in This week get their closing odds (DraftKings) and result filled in automatically. For others, add the closing odds just before kickoff and the result after the match. Closing line value (CLV) shows whether you beat the final price, which is the best early sign of a real edge. Picks are saved in this browser only: back them up now and then.</p>
       <div style="display:flex;gap:12px;flex-wrap:wrap"><button id="exp" type="button" class="ghost">Back up picks</button><label class="ghost" style="display:inline-flex;align-items:center;min-height:44px;padding:10px 16px;border:1px solid var(--line);border-radius:8px;color:var(--ink);font-weight:600;cursor:pointer;margin:0">Restore from backup<input id="imp" type="file" accept=".json,application/json" style="display:none"></label></div>
     </div>
   </section>
@@ -161,7 +172,7 @@ const $=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pct=p=>(p*100).toFixed(p>=.995||p<.005?1:0)+'%';
 const MAXG=10;
-let MODEL=null,MATCHES=null,DB=null,BETS=[],cur=null;
+let MODEL=null,MATCHES=null,DB=null,BETS=[],cur=null,W=null,SEL=null;
 
 function pmf(l){const a=[Math.exp(-l)];for(let k=1;k<=MAXG;k++)a.push(a[k-1]*l/k);return a}
 function matrix(lh,la,rho){const ph=pmf(lh),pa=pmf(la),P=[];let s=0;
@@ -295,7 +306,8 @@ function logPick(){
   const k=$('pm').value,st=parseFloat($('ps').value)||1;
   const id='b'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
   const now=new Date(),placed=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}T${now.toTimeString().slice(0,5)}`;
-  BETS.unshift({id,placed,league:cur.l.code,home:cur.h,away:cur.a,market:k,odds:po,stake:st,model:+cur.M[k].toFixed(4),mkt:cur.Q?+cur.Q[k].toFixed(4):null,close:null,result:''});
+  const eid=SEL&&SEL.h==cur.h&&SEL.a==cur.a?SEL.id:null;
+  BETS.unshift({id,eid,placed,league:cur.l.code,home:cur.h,away:cur.a,market:k,odds:po,stake:st,model:+cur.M[k].toFixed(4),mkt:cur.Q?+cur.Q[k].toFixed(4):null,close:null,result:''});
   if(saveBets())$('vnote').textContent='Pick logged.';drawLog();
 }
 function drawLog(){
@@ -322,8 +334,45 @@ $('lb').addEventListener('click',e=>{if(!e.target.classList.contains('del'))retu
 $('exp').addEventListener('click',()=>{const u=URL.createObjectURL(new Blob([JSON.stringify(BETS,null,1)],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download='pick-log.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)});
 $('imp').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const x=JSON.parse(await f.text());if(!Array.isArray(x))throw 0;
   const ids=new Set(BETS.map(b=>b.id));for(const b of x)if(b&&b.id&&b.placed&&!ids.has(b.id))BETS.push(b);BETS.sort((a,b)=>b.placed.localeCompare(a.placed));saveBets();drawLog();$('lnote').textContent='Picks imported.'}catch(err){$('lnote').textContent='That file is not a pick log.'}e.target.value=''});
+
+// ---- This week (data/watch.json, refreshed by the GitHub watcher) ----
+const fair=q=>{if(!q||!q.D)return null;const x=[1/q.H,1/q.D,1/q.A],t=x[0]+x[1]+x[2];return x.map(v=>v/t)};
+function kick(s){const d=new Date(s);return d.toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'})+' '+d.toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'})}
+function drawWeek(){
+  if(!W||!MODEL)return;
+  const lg=$('wl').value,only=$('wf').value=='flag',now=Date.now();
+  const names=Object.fromEntries(MODEL.leagues.map(l=>[l.code,l.name]));
+  let ev=Object.values(W.events).filter(e=>e.state=='pre'&&(!lg||e.div==lg)&&(!only||e.flags.length)).sort((a,b)=>a.ko.localeCompare(b.ko));
+  $('wb').innerHTML=ev.map(e=>{const f=fair(e.cur),o=fair(e.open);
+    const mv=f&&o?f.map((v,i)=>{const d=(v-o[i])*100;return Math.abs(d)<1?'<span class="note">·</span>':`<span class="${d>0?'up':'dn'}">${d>0?'+':''}${d.toFixed(0)}</span>`}).join(' / '):'–';
+    const fl=e.flags.map(x=>`<span class="fl${x.alert||/not moved/.test(x.text)?' hot':''}">${esc(x.text)}</span>`).join('')||'<span class="note">Nothing yet</span>';
+    const lu=e.lineups?'<span class="fl note">Line-ups confirmed</span>':'';
+    return `<tr class="ev" data-id="${esc(e.id)}"><td>${esc(kick(e.ko))}<br><span class="note">${esc(names[e.div]||e.div)}</span></td><td>${esc(e.home.name)} v ${esc(e.away.name)}</td><td class="n">${f?f.map(pct).join(' / '):'–'}</td><td class="n">${mv}</td><td>${fl}${lu}</td></tr>`}).join('')||'<tr><td colspan="5" class="note" style="padding:16px">No matches to show.</td></tr>';
+  const age=(now-new Date(W.updated))/60000;
+  $('wupd').textContent=`Updated ${age<90?Math.round(age)+' min':Math.round(age/60)+' h'} ago.`;
+}
+function pickEvent(id){const e=W.events[id];if(!e)return;const l=MODEL.leagues.find(x=>x.code==e.div);
+  if(!l||!e.home.fd||!e.away.fd||!l.teams[e.home.fd]||!l.teams[e.away.fd]){$('wupd').textContent='The model has no rating for one of these teams yet.';return}
+  $('lg').value=l.code;fillTeams({ht:e.home.fd,at:e.away.fd});
+  const c=e.cur||{};$('o1').value=c.H||'';$('ox').value=c.D||'';$('o2').value=c.A||'';
+  const two=c.line=='2.5';$('oo').value=two&&c.O?c.O:'';$('ou').value=two&&c.U?c.U:'';
+  SEL={id,h:e.home.fd,a:e.away.fd};update();$('board').scrollIntoView({behavior:'smooth',block:'start'})}
+$('wb').addEventListener('click',e=>{const tr=e.target.closest('tr.ev');if(tr)pickEvent(tr.dataset.id)});
+$('wl').addEventListener('change',drawWeek);$('wf').addEventListener('change',drawWeek);
+const MKEY={H:'H',D:'D',A:'A',O25:'O',U25:'U'};
+function autoSettle(){ // closing odds and results for picks logged from "This week"
+  if(!W)return;let ch=false;
+  for(const b of BETS){const e=b.eid&&W.events[b.eid];if(!e)continue;
+    const k=MKEY[b.market];const c=e.close||{};
+    if(!b.close&&e.state!='pre'&&k&&c[k]&&(!'OU'.includes(k)||c.line=='2.5')){b.close=c[k];b.closeAuto=true;ch=true}
+    if(!b.result&&e.state=='post'&&e.score&&e.score[0]!=null){const h=+e.score[0],a=+e.score[1];
+      const win={H:h>a,D:h==a,A:h<a,'1X':h>=a,X2:h<=a,BY:h>0&&a>0,BN:!(h>0&&a>0),O15:h+a>1,U15:h+a<2,O25:h+a>2,U25:h+a<3,O35:h+a>3,U35:h+a<4,HO05:h>0,AO05:a>0,HCS:a==0,ACS:h==0,HO15:h>1,AO15:a>1}[b.market];
+      if(win!==undefined){b.result=win?'won':'lost';ch=true}}}
+  if(ch){saveBets();drawLog()}}
 async function getJSON(u){const r=await fetch(u);if(!r.ok)throw new Error(u);return r.json()}
 getJSON('data/model.json').then(m=>{MODEL=m;$('status').textContent='Loading match history…';boot();
+  $('wl').innerHTML+=MODEL.leagues.slice().sort((a,b)=>order(a.code)-order(b.code)).map(l=>`<option value="${esc(l.code)}">${esc(l.name)}</option>`).join('');
+  getJSON('data/watch.json').then(w=>{W=w;drawWeek();autoSettle()}).catch(()=>{$('wb').innerHTML='<tr><td colspan="5" class="note" style="padding:16px">Fixture feed not available yet.</td></tr>'});
   return getJSON('data/matches.json')}).then(x=>{MATCHES=x;$('status').textContent='';update()}).catch(e=>{$('status').textContent='Could not load the data. Reload the page to try again.'});
 initDb();
 }
