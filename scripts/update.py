@@ -18,6 +18,11 @@ NAMES = {'E0': 'Premier League', 'E1': 'Championship', 'E2': 'League One', 'E3':
 # Settings chosen by backtesting on the 2025/26 season.
 HALF_LIFE_DAYS, YEARS, XG_WEIGHT, RIDGE_STRENGTH, RIDGE_OPENNESS = 365, 3, 0.5, 1.0, 60.0
 SOT_WEIGHT = 0.5  # share of each match's target taken from shots on target (scaled to goals)
+# Elo: K factor, home advantage in Elo points, and an ordered-logit link from rating gap to home/draw/away,
+# fitted on 2024/25. POOL is the Elo share in a log-linear pool with the goal model: 0.25 lowered 2025/26
+# log loss from 1.0206 to 1.0191 out of sample (Elo alone 1.0232).
+ELO_K, ELO_HFA, ELO_NEW_PCT = 30, 80, 0.2
+ELO_LINK = dict(b=0.3978, c1=-0.5893, c2=0.5981, pool=0.25)
 OUT = Path(__file__).resolve().parent.parent / 'data'
 
 
@@ -51,6 +56,11 @@ def download(seasons):
     d['Date'] = pd.to_datetime(d.Date, dayfirst=True, format='mixed')
     for c in ['HxG', 'AxG', 'HST', 'AST']:
         if c not in d: d[c] = np.nan
+        d[c] = pd.to_numeric(d[c], errors='coerce')
+    # A few fresh rows arrive with their columns shifted (xG of 10, more shots on target than shots).
+    # Keep the score but drop the stats of any row like that.
+    bad = (d.HxG > 6) | (d.AxG > 6) | (d.HST > 25) | (d.AST > 25)
+    d.loc[bad, ['HxG', 'AxG', 'HST', 'AST']] = np.nan
     d['Country'] = d.Div.map({v: k for k, vs in COUNTRIES.items() for v in vs})
     return d.sort_values('Date').reset_index(drop=True)
 
@@ -97,6 +107,22 @@ def fit(df, asof):
     return dict(ix=ix, at=at, de=de, dix=dix, base=b, home=hm, rho=float(rho))
 
 
+def elo(df):
+    """Elo ratings after every match in df (one country). A newcomer starts at its division's 20th percentile."""
+    R, members = {}, {}
+    for x in df.itertuples():
+        for t in (x.HomeTeam, x.AwayTeam):
+            if t not in R:
+                cur = [R[u] for u in members.get(x.Div, ()) if u in R]
+                R[t] = float(np.quantile(cur, ELO_NEW_PCT)) if len(cur) >= 8 else 1500.0
+            members.setdefault(x.Div, set()).add(t)
+        e = 1 / (1 + 10 ** (-(R[x.HomeTeam] + ELO_HFA - R[x.AwayTeam]) / 400))
+        s = 1.0 if x.FTHG > x.FTAG else 0.5 if x.FTHG == x.FTAG else 0.0
+        n = abs(int(x.FTHG) - int(x.FTAG)); g = 1 if n <= 1 else 1.5 if n == 2 else (11 + n) / 8
+        R[x.HomeTeam] += ELO_K * g * (s - e); R[x.AwayTeam] -= ELO_K * g * (s - e)
+    return R
+
+
 def main():
     today = pd.Timestamp(dt.date.today())
     seasons = season_codes(today)
@@ -108,6 +134,7 @@ def main():
     leagues = []
     for c, dc in d.groupby('Country'):
         M = fit(dc, asof)
+        E = elo(dc)
         cs = dc[dc.Season == cur]
         for div in COUNTRIES[c]:
             if div not in M['dix']: continue
@@ -116,11 +143,13 @@ def main():
             T = {t: [round(float(M['at'][M['ix'][t]]), 4), round(float(M['de'][M['ix'][t]]), 4)] for t in teams if t in M['ix']}
             if len(T) < 4: continue
             leagues.append(dict(code=div, name=NAMES[div], country=c, base=round(float(M['base'][k]), 4),
-                                home=round(float(M['home'][k]), 4), rho=round(M['rho'], 3), teams=T))
+                                home=round(float(M['home'][k]), 4), rho=round(M['rho'], 3), teams=T,
+                                elo={t: round(E[t]) for t in T if t in E}))
     if len(leagues) < 15:
         sys.exit(f'only {len(leagues)} leagues fitted; leaving the old data in place')
     OUT.mkdir(exist_ok=True)
-    json.dump(dict(asof=d.Date.max().strftime('%Y-%m-%d'), season=cur, leagues=leagues),
+    json.dump(dict(asof=d.Date.max().strftime('%Y-%m-%d'), season=cur, elo=dict(hfa=ELO_HFA, **ELO_LINK),
+                   leagues=leagues),
               open(OUT / 'model.json', 'w'), separators=(',', ':'))
     recs = [[x.Div, x.Date.strftime('%Y-%m-%d'), x.HomeTeam, x.AwayTeam, int(x.FTHG), int(x.FTAG),
              None if pd.isna(x.HxG) else round(float(x.HxG), 2), None if pd.isna(x.AxG) else round(float(x.AxG), 2)]
