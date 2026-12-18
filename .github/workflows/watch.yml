@@ -46,7 +46,7 @@ jobs:
               done
             fi
             left=$(( 600 - ($(date +%s) - start) ))
-            [ "$i" -lt 33 ] && [ "$left" -gt 0 ] && sleep "$left"
+            if [ "$i" -lt 33 ] && [ "$left" -gt 0 ]; then sleep "$left"; fi
           done
       - name: Start the next run
         if: always()
