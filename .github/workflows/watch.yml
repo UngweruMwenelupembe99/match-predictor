@@ -1,37 +1,55 @@
 name: Watch news and prices
 
+# GitHub often delays or skips frequent scheduled runs, so each run keeps watching
+# for about 5.5 hours (a check every 10 minutes), then starts the next run itself.
+# The hourly schedule is only a backup that restarts the chain if it ever stops.
 on:
   schedule:
-    - cron: "*/15 * * * *"   # every 15 minutes (GitHub can start scheduled runs a few minutes late)
+    - cron: "17 * * * *"
   workflow_dispatch:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
-  group: data-writes
+  group: watch
   cancel-in-progress: false
 
 jobs:
   watch:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - run: pip install requests
-      - run: python scripts/watch.py
+      - name: Watch every 10 minutes
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-      - name: Commit new data
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/watch.json data/watch_state.json
-          git diff --cached --quiet && echo "No changes" && exit 0
-          git commit -m "Update fixtures, prices and line-ups"
-          git pull --rebase -X theirs origin main || { git rebase --abort; exit 1; }
-          git push
+          for i in $(seq 1 33); do
+            start=$(date +%s)
+            git pull -q --rebase origin main || true
+            python scripts/watch.py || echo "watch run failed"
+            git add data/watch.json data/watch_state.json
+            if ! git diff --cached --quiet; then
+              git commit -q -m "Update fixtures, prices and line-ups"
+              for try in 1 2 3; do
+                git pull -q --rebase -X theirs origin main && git push -q && break
+                sleep 5
+              done
+            fi
+            left=$(( 600 - ($(date +%s) - start) ))
+            [ "$i" -lt 33 ] && [ "$left" -gt 0 ] && sleep "$left"
+          done
+      - name: Start the next run
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run watch.yml --ref main
