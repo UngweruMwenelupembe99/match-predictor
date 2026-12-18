@@ -356,8 +356,12 @@ def flags(ev):
             lo, cu = fair3(ev.get('lineupOdds')), fair3(ev.get('cur'))
             if lo and cu:
                 moved = max(abs(a - b) for a, b in zip(lo, cu))
-            if ev.get('state') == 'pre' and moved is not None and moved < 0.02:
-                txt += '. Price has not moved since the line-ups came out'
+            since = (NOW - dt.datetime.fromisoformat(ev['lineupAt'].replace('Z', '+00:00'))).total_seconds() / 60 if ev.get('lineupAt') else 0
+            if ev.get('state') == 'pre' and moved is not None:
+                if moved >= 0.02:
+                    txt += f'. Price has moved {moved:.0%} since the line-ups came out'
+                elif since >= 15:
+                    txt += f'. Price has not moved in the {since:.0f} min since the line-ups came out'
             out.append({'kind': f'lineup{h}', 'text': txt + '.', 'alert': len(miss) >= 3 or vs['newKeeper']})
     for h, near in (ev.get('rotation') or {}).items():
         c = ', '.join(f"{n} match {round(abs(g))} day{'s' if round(abs(g)) != 1 else ''} {'after' if g > 0 else 'before'}" for n, g in near)
