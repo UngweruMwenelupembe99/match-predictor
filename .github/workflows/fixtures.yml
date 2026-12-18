@@ -32,5 +32,9 @@ jobs:
           git add data/fixtures.json data/closing.json
           git diff --cached --quiet && echo "No changes" && exit 0
           git commit -m "Update fixture and closing prices"
-          git pull --rebase -X theirs origin main || { git rebase --abort; exit 1; }
-          git push
+          for i in 1 2 3; do
+            git pull --rebase -X theirs origin main || { git rebase --abort; exit 1; }
+            git push && exit 0
+            sleep $((i * 10))
+          done
+          exit 1
