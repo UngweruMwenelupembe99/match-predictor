@@ -84,6 +84,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--dim);min-height:44px;
     </div>
     <div class="bar" id="bar"></div>
     <div class="legend"><span>Home win</span><span>Draw</span><span>Away win</span></div>
+    <p class="note" id="src" style="margin:8px 0 0"></p>
   </div>
 
   <section>
@@ -109,7 +110,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--dim);min-height:44px;
   <section>
     <h2>Check a price</h2>
     <div class="card">
-      <p class="note" style="margin-top:0">The betting market predicts better than this model (see the notes at the bottom). Enter a bookmaker's 1X2 and over/under 2.5 odds and the tool works out the market's fair probability for every other market, including both teams to score and correct score.</p>
+      <p class="note" style="margin-top:0">The betting market predicts better than this model (see the notes at the bottom). The 1X2 bar at the top switches to the market view once you do. Enter a bookmaker's 1X2 and over/under 2.5 odds and the tool works out the market's fair probability for every other market, including both teams to score and correct score.</p>
       <div class="row">
         <div><label for="o1">Home odds</label><input id="o1" inputmode="decimal" placeholder="2.10"></div>
         <div><label for="ox">Draw odds</label><input id="ox" inputmode="decimal" placeholder="3.40"></div>
@@ -141,15 +142,15 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--dim);min-height:44px;
   <section>
     <h2>How far to trust the model</h2>
     <div class="card">
-      <p style="margin-top:0">The model rates each team's attack and defence from results over the last three years, weighting recent matches more (a result from a year ago counts half), and blends in this season's expected goals (xG). Tested on 7,612 matches from 2025/26, predicted two weeks ahead each time:</p>
+      <p style="margin-top:0">The model rates each team's attack and defence from the last three years of results, weighting recent matches more (a result from a year ago counts half). It blends in shots on target and this season's expected goals (xG), which made it slightly more accurate. Tested on 7,600 matches from 2025/26, each predicted two weeks ahead and trained only on earlier data:</p>
       <ul>
-        <li>Its home, draw and away probabilities are well calibrated: when it says 45%, the home side won about 45% of the time.</li>
-        <li>It is less accurate than the closing betting market for 1X2 and over/under 2.5.</li>
-        <li>It slightly underrates goals: both teams scored in about 55% of matches, against the model's 52%.</li>
-        <li>Backing every pick where the model saw 10%+ more value than the closing price lost about 19% on 1X2 and 13% on over/under. When the model and the market disagree, the market is usually right.</li>
-        <li>Fair prices worked out from bookmaker odds predicted both teams to score better than the model did.</li>
+        <li>Its probabilities are well calibrated: when it says 45%, the home side won about 45% of the time.</li>
+        <li>Bookmaker odds are still more accurate, even the early prices days before kickoff. Closing prices are more accurate again.</li>
+        <li>Mixing the model with early prices didn't help. The best mix, fitted on 2024/25, gave the model zero weight: it knows nothing the market doesn't.</li>
+        <li>Both teams scored in 54% of 2025/26 matches against the model's 53%. That season simply had more goals than 2024/25, when the model's over 2.5 rate matched reality (51% against 51%), so it isn't a fixed bias to correct.</li>
+        <li>Betting wherever the model saw value against the market lost money. So did betting on the best available odds whenever they beat the average price.</li>
       </ul>
-      <p class="note">Use the model to understand a match and the market check to price it. A pick is worth making when you know something the market doesn't price yet, such as a confirmed lineup or late team news. Serie C isn't covered because no free results-and-odds data exists for it. Data from Football-Data.co.uk, refreshed automatically every week. Currently up to <span id="asof2"></span>.</p>
+      <p class="note">So when you enter odds, this page puts the market first, and the model is a second opinion. Results data alone can't beat the closing price. A real edge needs information the price doesn't reflect yet, such as confirmed lineups, injuries or rotation, or prices taken early that then shorten. Track that with the closing line value in your pick log. Serie C isn't covered because there is no free results-and-odds source for it. Data from Football-Data.co.uk, refreshed automatically every week. Currently up to <span id="asof2"></span>.</p>
     </div>
   </section>
 </main>
@@ -228,7 +229,7 @@ function update(){
   cur={l,h,a,M,Q,lh,la};
   $('hn').textContent=h;$('an').textContent=a;
   $('hx').textContent=`Expected goals ${lh.toFixed(2)}`;$('ax').textContent=`Expected goals ${la.toFixed(2)}`;
-  $('bar').innerHTML=[['H','var(--home)'],['D','var(--draw)'],['A','var(--away)']].map(([k,c])=>`<div style="width:${M[k]*100}%;background:${c}">${pct(M[k])}</div>`).join('');
+  const B=Q||M;$('bar').innerHTML=[['H','var(--home)'],['D','var(--draw)'],['A','var(--away)']].map(([k,c])=>`<div style="width:${B[k]*100}%;background:${c}">${pct(B[k])}</div>`).join('');$('src').textContent=Q?'Market fair probabilities from the odds you entered. Model: '+pct(M.H)+' / '+pct(M.D)+' / '+pct(M.A)+'.':'Model probabilities. Enter bookmaker odds below for the market view, which is more accurate.';
   $('mk').innerHTML=MK.filter(([k])=>!['1X','X2','BN','U15','U35','HO15','AO15'].includes(k)).map(([k,n])=>{const q=Q?Q[k]:null,b=q??M[k];
     return `<tr><td>${esc(n)}</td><td class="n">${pct(M[k])}</td><td class="n">${q==null?'–':pct(q)}</td><td class="n">${(1/b).toFixed(2)}</td></tr>`}).join('');
   const S=QM||P;let best=[];let cells='<div class="h"></div>'+[0,1,2,3,4,5].map(j=>`<div class="h">${j}</div>`).join('');

@@ -17,6 +17,7 @@ NAMES = {'E0': 'Premier League', 'E1': 'Championship', 'E2': 'League One', 'E3':
          'B1': 'Belgian Pro League', 'P1': 'Primeira Liga', 'T1': 'Super Lig', 'G1': 'Greek Super League'}
 # Settings chosen by backtesting on the 2025/26 season.
 HALF_LIFE_DAYS, YEARS, XG_WEIGHT, RIDGE_STRENGTH, RIDGE_OPENNESS = 365, 3, 0.5, 1.0, 60.0
+SOT_WEIGHT = 0.5  # share of each match's target taken from shots on target (scaled to goals)
 OUT = Path(__file__).resolve().parent.parent / 'data'
 
 
@@ -42,13 +43,13 @@ def download(seasons):
                 print('missing', url, r.status_code); continue
             d = pd.read_csv(io.BytesIO(r.content), encoding='utf-8-sig', on_bad_lines='skip', encoding_errors='replace')
             d = d.dropna(subset=['HomeTeam', 'AwayTeam', 'FTHG', 'FTAG'])
-            keep = [c for c in ['Date', 'HomeTeam', 'AwayTeam', 'FTHG', 'FTAG', 'HxG', 'AxG'] if c in d]
+            keep = [c for c in ['Date', 'HomeTeam', 'AwayTeam', 'FTHG', 'FTAG', 'HxG', 'AxG', 'HST', 'AST'] if c in d]
             d = d[keep].copy()
             d['Div'], d['Season'] = div, s
             frames.append(d)
     d = pd.concat(frames, ignore_index=True)
     d['Date'] = pd.to_datetime(d.Date, dayfirst=True, format='mixed')
-    for c in ['HxG', 'AxG']:
+    for c in ['HxG', 'AxG', 'HST', 'AST']:
         if c not in d: d[c] = np.nan
     d['Country'] = d.Div.map({v: k for k, vs in COUNTRIES.items() for v in vs})
     return d.sort_values('Date').reset_index(drop=True)
@@ -63,6 +64,10 @@ def fit(df, asof):
     hx = d.HxG.values.astype(float); ax = d.AxG.values.astype(float); ok = ~np.isnan(hx) & ~np.isnan(ax)
     yh = np.where(ok, (1 - XG_WEIGHT) * yh + XG_WEIGHT * np.nan_to_num(hx), yh)
     ya = np.where(ok, (1 - XG_WEIGHT) * ya + XG_WEIGHT * np.nan_to_num(ax), ya)
+    sh = d.HST.values.astype(float); sa = d.AST.values.astype(float); ok2 = ~np.isnan(sh) & ~np.isnan(sa)
+    k = (d.FTHG.values[ok2].sum() + d.FTAG.values[ok2].sum()) / max(1.0, sh[ok2].sum() + sa[ok2].sum())
+    yh = np.where(ok2, (1 - SOT_WEIGHT) * yh + SOT_WEIGHT * k * np.nan_to_num(sh), yh)
+    ya = np.where(ok2, (1 - SOT_WEIGHT) * ya + SOT_WEIGHT * k * np.nan_to_num(sa), ya)
     w = 0.5 ** ((asof - d.Date).dt.days.values / HALF_LIFE_DAYS)
 
     def f(p):

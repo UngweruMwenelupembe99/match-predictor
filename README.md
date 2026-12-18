@@ -9,8 +9,8 @@ A football match prediction page for 22 European leagues (Premier League, La Lig
 
 ## The model
 
-Each team gets an attack and a defence rating, fitted to the last three years of results with recent matches weighted more (half-life one year) and this season's expected goals blended in. Goals follow a Poisson distribution with the Dixon-Coles correction for low scores.
+Each team gets an attack and a defence rating, fitted to the last three years of results with recent matches weighted more (half-life one year), with shots on target and this season's expected goals blended in. Goals follow a Poisson distribution with the Dixon-Coles correction for low scores.
 
-Backtested on 7,612 matches from 2025/26, its probabilities were well calibrated but less accurate than closing betting odds, and betting on its disagreements with the market lost money. Use it to understand a match; use the market check to price it.
+Backtested on 7,600 matches from 2025/26, its probabilities were well calibrated but less accurate than bookmaker odds, even early prices. A blend of model and market fitted on 2024/25 gave the model zero weight, and betting on its disagreements with the market lost money. Use it to understand a match; use the market check to price it.
 
 Run locally: `pip install -r scripts/requirements.txt && python scripts/update.py`, then serve the folder (`python -m http.server`) and open http://localhost:8000. Opening `index.html` straight from disk won't load the data, because browsers block that.
