@@ -143,11 +143,12 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--dim);min-height:44px;
   <section>
     <h2>Pick log</h2>
     <div class="stats" id="lstats"></div>
+    <div id="slips"></div>
     <div class="card scroll" style="margin-top:12px">
       <table class="stack"><thead><tr><th>Date</th><th>Match</th><th>Pick</th><th class="n">Odds</th><th class="n">Stake</th><th class="n">Edge</th><th class="n">Closing odds</th><th>Result</th><th class="n">CLV</th><th class="n">Profit</th><th></th></tr></thead><tbody id="lb"></tbody></table>
       <p class="note" id="lnote">Picks logged from a match in This week get their closing odds (DraftKings) and result filled in automatically. For others, add the closing odds just before kickoff and the result after the match. Edge compares your odds with the market's fair chance when the pick was logged (the model's when there was no market); <span class="vt">Value</span> marks picks at least 2% better than fair. Closing line value (CLV) shows whether you beat the final price, which is the best early sign of a real edge. Use the same stake unit throughout, such as kwacha or 1% of your bankroll. Picks are saved in this browser only: back them up now and then.</p>
       <details id="addwrap" style="margin:12px 0"><summary style="font-weight:600;cursor:pointer;min-height:44px;display:flex;align-items:center">Add a bet by hand</summary>
-        <p class="note" style="margin-top:0">For a bet you placed elsewhere, or a match the page can't analyse. Without market odds it gets no edge.</p>
+        <p class="note" style="margin-top:0">For a bet you placed elsewhere, or a match the page can't analyse. Without market odds it gets no edge. For an accumulator, add each leg with the same accumulator name and the slip's stake.</p>
         <div class="row">
           <div><label for="md">Date</label><input id="md" type="date"></div>
           <div><label for="mh">Home team</label><input id="mh" placeholder="Rangers"></div>
@@ -155,6 +156,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--dim);min-height:44px;
           <div><label for="mm">Bet</label><select id="mm"></select></div>
           <div><label for="mo">Your odds</label><input id="mo" inputmode="decimal" placeholder="1.55"></div>
           <div><label for="mst">Stake</label><input id="mst" inputmode="decimal" placeholder="1"></div>
+          <div><label for="msl">Accumulator name</label><input id="msl" placeholder="Leave empty for a single"></div>
           <div><label for="mr">Outcome</label><select id="mr"><option value="">Pending</option><option value="won">Won</option><option value="lost">Lost</option><option value="void">Void</option></select></div>
           <div><button id="madd" type="button">Add bet</button></div>
         </div>
@@ -322,7 +324,7 @@ function initDb(){loadBets();drawLog();
   getJSON('data/bets.json').then(seed=>{if(!Array.isArray(seed))return;const del=deleted();let ch=false;
     for(const s of seed){if(!s||!s.id||!s.placed||del.has(s.id))continue;const b=BETS.find(x=>x.id==s.id);
       if(!b){BETS.push({...s});ch=true;continue}
-      for(const k of['odds','stake','close'])if(b[k]==null&&s[k]!=null){b[k]=s[k];ch=true}}
+      for(const k of['odds','stake','close','slip','slipStake'])if(b[k]==null&&s[k]!=null){b[k]=s[k];ch=true}}
     if(ch){BETS.sort((a,b)=>b.placed.localeCompare(a.placed));saveBets();drawLog();autoSettle()}}).catch(()=>{})}
 function stamp(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}T${d.toTimeString().slice(0,5)}`}
 function logPick(){
@@ -337,14 +339,22 @@ function addManual(){
   const h=$('mh').value.trim(),a=$('ma').value.trim();if(!h||!a){$('lnote').textContent='Enter both teams to add a bet.';return}
   const d=$('md').value,placed=d?d+'T12:00':stamp(new Date());
   const id='b'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-  BETS.push({id,eid:null,placed,league:null,home:h,away:a,market:$('mm').value,odds:nOdds($('mo').value),stake:nStake($('mst').value),model:null,mkt:null,close:null,result:$('mr').value});
+  const slip=$('msl').value.trim()||null,stk=nStake($('mst').value);
+  BETS.push({id,eid:null,placed,league:null,home:h,away:a,market:$('mm').value,odds:nOdds($('mo').value),stake:slip?null:stk,slip,slipStake:slip?stk:null,model:null,mkt:null,close:null,result:$('mr').value});
   BETS.sort((x,y)=>y.placed.localeCompare(x.placed));
   if(saveBets())$('lnote').textContent='Bet added.';for(const i of['mh','ma','mo'])$(i).value='';drawLog();
 }
 const lab=k=>MK.find(m=>m[0]==k)?.[1]||k;
-const pl=b=>b.result=='void'?0:!(b.odds>1&&b.stake>0)?null:b.result=='won'?b.stake*(b.odds-1):b.result=='lost'?-b.stake:null;
+const pl=b=>b.slip?null:b.result=='void'?0:!(b.odds>1&&b.stake>0)?null:b.result=='won'?b.stake*(b.odds-1):b.result=='lost'?-b.stake:null;
 const clv=b=>b.close>1&&b.odds>1?b.odds/b.close-1:null;
 const edgeOf=b=>{const r=b.mkt??b.model;return r&&b.odds>1?b.odds*r-1:null};
+function slips(){const g={};for(const b of BETS)if(b.slip)(g[b.slip]=g[b.slip]||[]).push(b);
+  return Object.entries(g).map(([name,legs])=>{const live=legs.filter(b=>b.result!='void'),stake=legs.find(b=>b.slipStake>0)?.slipStake??null;
+    const odds=live.every(b=>b.odds>1)?live.reduce((s,b)=>s*b.odds,1):null;
+    const result=legs.some(b=>b.result=='lost')?'lost':legs.every(b=>b.result=='won'||b.result=='void')?'won':'';
+    const fair=live.every(b=>(b.mkt??b.model))?live.reduce((s,b)=>s*(b.mkt??b.model),1):null;
+    const profit=result=='lost'&&stake?-stake:result=='won'&&stake&&odds?stake*(odds-1):null;
+    return{name,legs,stake,odds,result,fair,edge:fair&&odds?odds*fair-1:null,profit,placed:legs.map(b=>b.placed).sort()[0]}}).sort((a,b)=>b.placed.localeCompare(a.placed))}
 const signed=(x,d=1)=>(x>0?'+':'')+(x*100).toFixed(d)+'%';
 function drawLog(){
   const inp=(c,lab,v,w)=>`<input aria-label="${lab}" class="${c}" inputmode="decimal" style="width:${w}px;min-height:36px;padding:6px" value="${v==null?'':esc(v)}">`;
@@ -352,7 +362,7 @@ function drawLog(){
     const et=e==null?(ref?`<span class="note" title="Fair odds ${(1/ref).toFixed(2)}">fair ${(1/ref).toFixed(2)}</span>`:'–')
       :`<span class="${e>0?'pos':'neg'}">${signed(e)}</span>${b.mkt==null?' <span class="note">model</span>':e>=VALUE?' <span class="vt">Value</span>':''}`;
     return `<tr data-id="${esc(b.id)}"><td>${esc(b.placed.slice(0,10))}</td><td>${esc(b.home)} v ${esc(b.away)}${b.book?`<br><span class="note">${esc(b.book)}</span>`:''}</td><td>${esc(lab(b.market))}</td>
-    <td class="n">${inp('od','Your odds',b.odds,80)}</td><td class="n">${inp('sk','Stake',b.stake,80)}</td><td class="n">${et}</td>
+    <td class="n">${inp('od','Your odds',b.odds,80)}</td><td class="n">${b.slip?`<span class="note" title="${esc(b.slip)}">Acca leg</span>`:inp('sk','Stake',b.stake,80)}</td><td class="n">${et}</td>
     <td class="n">${inp('cl','Closing odds',b.close,80)}</td>
     <td><select aria-label="Result" class="rs" style="min-height:36px;padding:6px">${['','won','lost','void'].map(r=>`<option value="${r}"${b.result==r?' selected':''}>${r?r[0].toUpperCase()+r.slice(1):'Pending'}</option>`).join('')}</select></td>
     <td class="n ${c==null?'':c>0?'pos':'neg'}">${c==null?'–':signed(c)}</td><td class="n ${p==null?'':p>=0?'pos':'neg'}">${p==null?'–':(p>0?'+':'')+p.toFixed(2)}</td>
@@ -361,21 +371,29 @@ function drawLog(){
   const priced=decided.filter(b=>b.odds>1),avgO=priced.length?priced.reduce((s,b)=>s+b.odds,0)/priced.length:null;
   const be=priced.length?priced.reduce((s,b)=>s+1/b.odds,0)/priced.length:null; // hit rate needed to break even at these odds
   const settled=BETS.filter(b=>pl(b)!=null),wc=BETS.filter(b=>clv(b)!=null),we=BETS.filter(b=>b.mkt!=null&&edgeOf(b)!=null);
-  const st=settled.reduce((s,b)=>s+Number(b.stake),0),pr=settled.reduce((s,b)=>s+pl(b),0);
+  const SL=slips(),ss=SL.filter(x=>x.profit!=null);
+  const st=settled.reduce((s,b)=>s+Number(b.stake),0)+ss.reduce((s,x)=>s+x.stake,0),pr=settled.reduce((s,b)=>s+pl(b),0)+ss.reduce((s,x)=>s+x.profit,0);
   const ac=wc.length?wc.reduce((s,b)=>s+clv(b),0)/wc.length:null,ae=we.length?we.reduce((s,b)=>s+edgeOf(b),0)/we.length:null;
-  const missing=decided.filter(b=>!(b.odds>1&&b.stake>0)).length;
+  const missing=decided.filter(b=>!b.slip&&!(b.odds>1&&b.stake>0)).length;
   $('lstats').innerHTML=[['Picks logged',BETS.length],
-    ['Hit rate',decided.length?`${won} of ${decided.length} (${Math.round(won/decided.length*100)}%)`:'–'],
+    ['Hit rate'+(SL.length?' (each pick)':''),decided.length?`${won} of ${decided.length} (${Math.round(won/decided.length*100)}%)`:'–'],
     ['Break-even hit rate',be==null?'–':Math.round(be*100)+'%'],
     ['Average odds',avgO==null?'–':avgO.toFixed(2)],
-    ['Profit (units)',settled.length?(pr>0?'+':'')+pr.toFixed(2):'–'],
+    ['Profit (units)',settled.length||ss.length?(pr>0?'+':'')+pr.toFixed(2):'–'],
     ['Return on stake',st?signed(pr/st):'–'],
     ['Average edge',ae==null?'–':signed(ae)],
     ['Value picks',we.length?`${we.filter(b=>edgeOf(b)>=VALUE).length} of ${we.length}`:'–'],
     ['Average CLV',ac==null?'–':signed(ac)],
-    ['Beat the close',wc.length?`${wc.filter(b=>clv(b)>0).length} of ${wc.length}`:'–']]
+    ['Beat the close',wc.length?`${wc.filter(b=>clv(b)>0).length} of ${wc.length}`:'–'],...(SL.length?[['Accumulators won',`${SL.filter(x=>x.result=='won').length} of ${SL.filter(x=>x.result).length}`]]:[])]
     .map(([a,b])=>`<div><span class="note">${a}</span><b>${b}</b></div>`).join('')
-    +(missing?`<p class="note" style="grid-column:1/-1;margin:0">${missing} settled ${missing==1?'bet needs':'bets need'} odds and a stake before profit and return can count ${missing==1?'it':'them'}.</p>`:'');
+    +'';
+  $('slips').innerHTML=SL.map(x=>{const n=x.legs.length,res=x.result?x.result[0].toUpperCase()+x.result.slice(1):'Pending';
+    return `<div class="card" style="margin-top:12px"><h3 style="margin-top:0">${esc(x.name)}</h3>
+    <p style="margin:0">${n} legs at total odds <b>${x.odds?x.odds.toFixed(2):'–'}</b>, stake <b>${x.stake??'–'}</b>: <b class="${x.result=='won'?'pos':x.result=='lost'?'neg':''}">${res}${x.profit!=null?` (${x.profit>0?'+':''}${x.profit.toFixed(2)})`:''}</b>.
+    ${x.fair?` Fair chance of every leg winning: <b>${x.fair<.01?(x.fair*100).toFixed(2):(x.fair*100).toFixed(1)}%</b>, about 1 in ${Math.round(1/x.fair)}.`:''}
+    ${x.edge!=null?` Edge on the slip: <span class="${x.edge>0?'pos':'neg'}">${signed(x.edge)}</span>.`:''}</p>
+    ${x.edge!=null&&x.edge<0?`<p class="note" style="margin-bottom:0">Each leg's edge multiplies, so small losses on every pick add up to a big one on the slip. Legs with no value make an accumulator worse, not safer.</p>`:''}</div>`}).join('');
+  $('lstats').innerHTML+=(missing?`<p class="note" style="grid-column:1/-1;margin:0">${missing} settled ${missing==1?'bet needs':'bets need'} odds and a stake before profit and return can count ${missing==1?'it':'them'}.</p>`:'');
 }
 $('lb').addEventListener('change',e=>{const tr=e.target.closest('tr');if(!tr)return;const b=BETS.find(x=>x.id==tr.dataset.id);if(!b)return;
   const t=e.target.classList;

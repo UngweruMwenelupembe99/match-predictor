@@ -14,6 +14,7 @@ The pick log records each bet with your odds, stake, result and profit, and comp
 - **Edge**: your odds times the market's fair chance, minus 1. Picks at least 2% better than fair are marked **Value**; Check a price also says "Value bet" or "No value" and the lowest odds that would be value.
 - **Summary**: hit rate next to the break-even hit rate for the odds you took, average odds, profit, return on stake, average edge, value picks and closing line value.
 - **Add a bet by hand** logs a bet placed elsewhere or on a match the page can't analyse. Odds and stakes can be edited in the log.
+- **Accumulators**: legs with the same accumulator name form one slip. The log shows its total odds, the fair chance of every leg winning, the slip's edge and its profit, which counts once in the summary.
 - **`data/bets.json`** holds bets kept in the repository. They join each browser's log once (deleting one there keeps it deleted), and odds or stakes added to the file later fill in blanks.
 
 ## News and price watcher
