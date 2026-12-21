@@ -7,6 +7,10 @@ A football match prediction page for 22 European leagues (Premier League, La Lig
 - `scripts/update.py` downloads results from [Football-Data.co.uk](https://www.football-data.co.uk/) and refits the model.
 - `.github/workflows/update-data.yml` runs the update every Tuesday and commits the new data. Run it by hand from the Actions tab with "Run workflow".
 
+## Suggested bets
+
+The "Suggested bets" table lists singles for upcoming matches where the market already rates the team at 40-85% and the other signals all agree: a price shortening since it opened, better form (points per game over the last six), more rest, the opponent's cup or European fixture just before or after, missing regulars in the confirmed line-ups and injury doubts. Anything against the pick, such as the team's own rotation risk or a drifting price, rules it out. Each pick shows the minimum Betpawa odds worth taking (fair odds plus 2%), and doubles pair the top picks from different matches. These signals haven't been backtested; picks logged from the table are marked so the pick log can measure them.
+
 ## Bet log and value flags
 
 The pick log records each bet with your odds, stake, result and profit, and compares it with the market:

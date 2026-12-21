@@ -54,7 +54,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--dim);min-height:44px;
 .stats div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px}
 .stats b{display:block;font-family:"Barlow Condensed";font-size:28px}
 #status{color:var(--dim)}
-#wt tr.ev{cursor:pointer}#wt tr.ev:hover{background:color-mix(in srgb,var(--acc) 10%,transparent)}#wt td{vertical-align:top}#wt td:first-child{padding-left:16px;white-space:nowrap}#wt td.n{white-space:nowrap}.fl{display:block;font-size:14px;margin:2px 0}.fl.hot{color:var(--acc);font-weight:600}.up{color:var(--good)}.vt{display:inline-block;font-size:13px;font-weight:700;padding:1px 7px;border-radius:6px;background:color-mix(in srgb,var(--good) 18%,transparent);color:var(--good);vertical-align:middle}.vt.nv{background:color-mix(in srgb,var(--bad) 18%,transparent);color:var(--bad)}.dn{color:var(--bad)}
+#sgt tr.sg{cursor:pointer}#sgt tr.sg:hover{background:color-mix(in srgb,var(--acc) 10%,transparent)}#sgt td{vertical-align:top}#sgt td:first-child{padding-left:16px;white-space:nowrap}#wt tr.ev{cursor:pointer}#wt tr.ev:hover{background:color-mix(in srgb,var(--acc) 10%,transparent)}#wt td{vertical-align:top}#wt td:first-child{padding-left:16px;white-space:nowrap}#wt td.n{white-space:nowrap}.fl{display:block;font-size:14px;margin:2px 0}.fl.hot{color:var(--acc);font-weight:600}.up{color:var(--good)}.vt{display:inline-block;font-size:13px;font-weight:700;padding:1px 7px;border-radius:6px;background:color-mix(in srgb,var(--good) 18%,transparent);color:var(--good);vertical-align:middle}.vt.nv{background:color-mix(in srgb,var(--bad) 18%,transparent);color:var(--bad)}.dn{color:var(--bad)}
 @media(max-width:700px){.pick{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--dim)}.stack td:empty{display:none}}
 @media(prefers-reduced-motion:no-preference){.bar div{transition:width .3s}}
@@ -79,6 +79,14 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--dim);min-height:44px;
       <div><label for="wf">Show</label><select id="wf"><option value="flag">Only matches with news</option><option value="">All matches</option></select></div>
     </div>
     <div class="card scroll" style="max-height:560px;overflow-y:auto;padding:0"><table id="wt"><thead><tr><th style="padding-left:16px">Kick-off</th><th>Match</th><th class="n">Market now (1 / X / 2)</th><th class="n">Since open</th><th>News</th></tr></thead><tbody id="wb"><tr><td colspan="5" class="note" style="padding:16px">Loading fixtures…</td></tr></tbody></table></div>
+  </section>
+
+  <section id="suggest" style="margin-top:20px">
+    <h2>Suggested bets</h2>
+    <p class="note" style="margin-top:0">Singles where the market already rates the team at 40-85% and form, rest, the next fixture, line-ups, injuries and price moves all point the same way, with nothing against. Bet only when Betpawa's odds are at least the <b>minimum odds</b> shown; below that the margin makes it a losing bet whatever happens. Doubles pair the top singles from different matches. Click a pick to check it and log it. These signals are a filter, not proof: picks logged from here are marked, so the pick log can show whether they actually do better.</p>
+    <div class="card scroll" style="padding:0"><table id="sgt"><thead><tr><th style="padding-left:16px">Kick-off</th><th>Pick</th><th class="n">Fair chance</th><th class="n">Minimum odds</th><th>Why</th></tr></thead><tbody id="sgb"><tr><td colspan="5" class="note" style="padding:16px">Loading…</td></tr></tbody></table></div>
+    <div id="sgd"></div>
+    <p class="note" id="sgn"></p>
   </section>
 
   <div class="pick">
@@ -187,7 +195,7 @@ const $=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pct=p=>(p*100).toFixed(p>=.995||p<.005?1:0)+'%';
 const MAXG=10;
-let MODEL=null,MATCHES=null,DB=null,BETS=[],cur=null,W=null,SEL=null;
+let MODEL=null,MATCHES=null,DB=null,BETS=[],cur=null,W=null,SEL=null,SUG=null;
 
 function pmf(l){const a=[Math.exp(-l)];for(let k=1;k<=MAXG;k++)a.push(a[k-1]*l/k);return a}
 function matrix(lh,la,rho){const ph=pmf(lh),pa=pmf(la),P=[];let s=0;
@@ -332,7 +340,7 @@ function logPick(){
   const k=$('pm').value,st=parseFloat($('ps').value)||1;
   const id='b'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
   const eid=SEL&&SEL.h==cur.h&&SEL.a==cur.a?SEL.id:null;
-  BETS.unshift({id,eid,placed:stamp(new Date()),league:cur.l.code,home:cur.h,away:cur.a,market:k,odds:po,stake:st,model:+cur.M[k].toFixed(4),mkt:cur.Q?+cur.Q[k].toFixed(4):null,close:null,result:''});
+  BETS.unshift({id,eid,placed:stamp(new Date()),league:cur.l.code,home:cur.h,away:cur.a,market:k,odds:po,stake:st,model:+cur.M[k].toFixed(4),mkt:cur.Q?+cur.Q[k].toFixed(4):null,close:null,result:'',...(eid&&SUG==`${eid}:${k}`?{sug:true}:{})});
   if(saveBets())$('vnote').textContent='Pick logged.';drawLog();
 }
 function addManual(){
@@ -444,11 +452,70 @@ function autoSettle(){ // closing odds and results for picks logged from "This w
       const win={H:h>a,D:h==a,A:h<a,'1X':h>=a,X2:h<=a,BY:h>0&&a>0,BN:!(h>0&&a>0),O15:h+a>1,U15:h+a<2,O25:h+a>2,U25:h+a<3,O35:h+a>3,U35:h+a<4,HO05:h>0,AO05:a>0,HCS:a==0,ACS:h==0,HO15:h>1,AO15:a>1}[b.market];
       if(win!==undefined){b.result=win?'won':'lost';ch=true}}}
   if(ch){saveBets();drawLog()}}
+// ---- Suggested singles and doubles: market chance first, then form, rest, fixtures and news ----
+const DAY=864e5;
+function teamGames(div,team,before){ // league results, oldest first: [date, goals for, goals against]
+  const g=new Map();
+  for(const m of MATCHES||[])if(m[0]==div&&(m[2]==team||m[3]==team)&&m[1]<before.slice(0,10))g.set(m[1]+m[2],[m[1],m[2]==team?m[4]:m[5],m[2]==team?m[5]:m[4]]);
+  for(const e of Object.values(W.events))if(e.state=='post'&&e.div==div&&e.score&&e.score[0]!=null&&e.ko<before&&(e.home.fd==team||e.away.fd==team)){
+    const h=+e.score[0],a=+e.score[1],d=e.ko.slice(0,10),home=e.home.fd==team;g.set(d+e.home.fd,[e.ko,home?h:a,home?a:h])}
+  return [...g.values()].sort((x,y)=>x[0].localeCompare(y[0]))}
+function sideInfo(e,side){
+  const t=e[side],ko=e.ko,games=teamGames(e.div,t.fd,ko),last=games.slice(-6);
+  const ppg=last.length>=3?last.reduce((s,[,f,a])=>s+(f>a?3:f==a?1:0),0)/last.length:null;
+  const rot=(e.rotation||{})[side]||[];
+  const lg=games.at(-1),prev=[...(lg?[(new Date(ko)-new Date(lg[0].length>10?lg[0]:lg[0]+'T15:00Z'))/DAY]:[]),...rot.filter(r=>r[1]<0).map(r=>-r[1])];
+  const rest=prev.length?Math.min(...prev):null;
+  const nxt=rot.filter(r=>r[1]>0).sort((a,b)=>a[1]-b[1])[0]||null;
+  const vs=e.lineups?.[side]?.vs,miss=vs?vs.missing.length:null,gk=!!vs?.newKeeper;
+  const out=(e.injuries?.[side]||[]).filter(p=>p.share>=.5&&p.chance!=null&&p.chance<=25).map(p=>p.name);
+  return{name:t.name,form:last.map(([,f,a])=>f>a?'W':f==a?'D':'L').join(''),ppg,rest,nxt,prev:rot.find(r=>r[1]<0)||null,miss,gk,out}}
+function suggestions(){
+  if(!W||!MATCHES)return[];const now=Date.now(),R=[];
+  for(const e of Object.values(W.events)){
+    if(e.state!='pre'||new Date(e.ko)<now||!e.cur)continue;const f=fair(e.cur),o=fair(e.open);if(!f)continue;
+    const S={home:sideInfo(e,'home'),away:sideInfo(e,'away')};
+    for(const[side,k,i]of[['home','H',0],['away','A',2]]){
+      const p=f[i];if(p<.4||p>.85)continue; // long shots are noisy; very short prices leave no room for Betpawa's margin
+      const me=S[side],op=S[side=='home'?'away':'home'],why=[],warn=[];let sc=0;
+      const mv=o?(p-o[i])*100:0;
+      if(mv>=4){sc+=2;why.push(`Price shortening: ${Math.round(o[i]*100)}% at open, ${Math.round(p*100)}% now`)}
+      else if(mv>=2){sc+=1;why.push(`Money coming in: +${mv.toFixed(0)} points since open`)}
+      else if(mv<=-3){sc-=2;warn.push(`Price drifting: ${Math.round(o[i]*100)}% at open, ${Math.round(p*100)}% now`)}
+      if(me.ppg!=null&&op.ppg!=null){const d=me.ppg-op.ppg;
+        if(d>=.7){sc+=1;why.push(`Better form: ${me.form} (${me.ppg.toFixed(1)} pts a game) v ${op.form} (${op.ppg.toFixed(1)})`)}
+        else if(d<=-.7){sc-=1;warn.push(`Worse form: ${me.form} v ${op.form}`)}}
+      if(me.rest!=null&&op.rest!=null&&op.rest-me.rest<=-2&&me.rest>=4){sc+=1;why.push(`More rest: ${me.rest.toFixed(0)} days v ${op.rest.toFixed(0)}`)}
+      if(me.rest!=null&&me.rest<3){sc-=1;warn.push(`Only ${me.rest.toFixed(0)} days since ${me.prev?me.prev[0]:'their last game'}`)}
+      if(me.nxt){sc-=1;warn.push(`${me.nxt[0]} ${me.nxt[1].toFixed(0)} days later: may rest players`)}
+      if(op.nxt||op.prev&&op.rest<3){sc+=1;why.push(`${op.name} ${op.nxt?`play ${op.nxt[0]} ${op.nxt[1].toFixed(0)} days later`:`played ${op.prev[0]} ${op.rest.toFixed(0)} days before`}`)}
+      if(me.miss!=null&&(me.miss>=2||me.gk)){sc-=me.miss>=3||me.gk?2:1;warn.push(`Line-up without ${me.miss} regulars${me.gk?' and a new keeper':''}`)}
+      if(op.miss!=null&&(op.miss>=2||op.gk)){sc+=op.miss>=3||op.gk?2:1;why.push(`${op.name} line-up without ${op.miss} regulars${op.gk?' and a new keeper':''}`)}
+      if(me.out.length>=2){sc-=1;warn.push(`Doubts: ${me.out.join(', ')}`)}
+      if(op.out.length>=2){sc+=1;why.push(`${op.name} doubts: ${op.out.join(', ')}`)}
+      R.push({e,side,k,p,sc,why,warn,min:(1+VALUE)/p,team:me.name,opp:op.name})}}
+  return R.sort((a,b)=>b.sc-a.sc||b.p-a.p)}
+function drawSuggest(){
+  if(!W||!MATCHES||!MODEL)return;const all=suggestions(),names=Object.fromEntries(MODEL.leagues.map(l=>[l.code,l.name]));
+  const singles=all.filter(x=>x.sc>=2&&!x.warn.length);
+  const used=new Set(),pool=[];for(const x of singles)if(!used.has(x.e.id)){used.add(x.e.id);pool.push(x)}
+  const doubles=[];for(let i=0;i+1<pool.length&&doubles.length<3;i+=2)doubles.push([pool[i],pool[i+1]]);
+  const row=x=>`<tr class="sg" data-id="${esc(x.e.id)}" data-k="${x.k}"><td>${esc(kick(x.e.ko))}<br><span class="note">${esc(names[x.e.div]||x.e.div)}</span></td>
+    <td><b>${esc(x.team)} to win</b><br><span class="note">v ${esc(x.opp)}${x.side=='home'?' (home)':' (away)'}</span></td>
+    <td class="n">${pct(x.p)}</td><td class="n"><b>${x.min.toFixed(2)}</b></td>
+    <td>${x.why.map(t=>`<span class="fl">✓ ${esc(t)}</span>`).join('')}${x.warn.map(t=>`<span class="fl hot">! ${esc(t)}</span>`).join('')}</td></tr>`;
+  $('sgb').innerHTML=pool.map(row).join('')||'<tr><td colspan="5" class="note" style="padding:16px">No match has enough in its favour right now. Line-ups and price moves come in on match day, so check again then.</td></tr>';
+  $('sgd').innerHTML=doubles.length?doubles.map(([a,b])=>`<div class="card" style="margin-top:12px"><b>${esc(a.team)}</b> and <b>${esc(b.team)}</b> to win. Fair chance both win: ${pct(a.p*b.p)}. Take it only if Betpawa's double pays at least <b>${(a.min*b.min).toFixed(2)}</b>, and each leg passes on its own.</div>`).join(''):'';
+  const near=all.filter(x=>!pool.includes(x)&&x.sc>=1).slice(0,6);
+  $('sgn').innerHTML=near.length?'Close but not suggested: '+near.map(x=>`${esc(x.team)} (${x.warn.length?esc(x.warn[0].toLowerCase()):'only one point in favour'})`).join('; ')+'.':'';
+}
+$('sgb').addEventListener('click',e=>{const tr=e.target.closest('tr.sg');if(!tr)return;pickEvent(tr.dataset.id);$('pm').value=tr.dataset.k;SUG=tr.dataset.id+':'+tr.dataset.k;update()});
+
 async function getJSON(u){const r=await fetch(u);if(!r.ok)throw new Error(u);return r.json()}
 getJSON('data/model.json').then(m=>{MODEL=m;$('status').textContent='Loading match history…';boot();
   $('wl').innerHTML+=MODEL.leagues.slice().sort((a,b)=>order(a.code)-order(b.code)).map(l=>`<option value="${esc(l.code)}">${esc(l.name)}</option>`).join('');
-  getJSON('data/watch.json').then(w=>{W=w;drawWeek();autoSettle()}).catch(()=>{$('wb').innerHTML='<tr><td colspan="5" class="note" style="padding:16px">Fixture feed not available yet.</td></tr>'});
-  return getJSON('data/matches.json')}).then(x=>{MATCHES=x;$('status').textContent='';update()}).catch(e=>{$('status').textContent='Could not load the data. Reload the page to try again.'});
+  getJSON('data/watch.json').then(w=>{W=w;drawWeek();autoSettle();drawSuggest()}).catch(()=>{$('wb').innerHTML='<tr><td colspan="5" class="note" style="padding:16px">Fixture feed not available yet.</td></tr>'});
+  return getJSON('data/matches.json')}).then(x=>{MATCHES=x;$('status').textContent='';update();drawSuggest()}).catch(e=>{$('status').textContent='Could not load the data. Reload the page to try again.'});
 initDb();
 }
 </script>
