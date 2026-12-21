@@ -121,14 +121,18 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--dim);min-height:44px;
   <section>
     <h2>Check a price</h2>
     <div class="card">
-      <p class="note" style="margin-top:0">The betting market predicts better than this model (see the notes at the bottom). The 1X2 bar at the top switches to the market view once you do. Enter a bookmaker's 1X2 and over/under 2.5 odds and the tool works out the market's fair probability for every other market, including both teams to score and correct score.</p>
+      <p class="note" style="margin-top:0">The betting market predicts better than this model (see the notes at the bottom). The 1X2 bar at the top switches to the market view once you do. Enter a bookmaker's 1X2 and over/under 2.5 odds, and the Asian handicap if you have it, and the tool works out the market's fair probability for every other market, including both teams to score and correct score. When Football-Data.co.uk has early prices for the match you pick, they fill in for you; the Betfair exchange is the sharpest source.</p>
       <div class="row">
         <div><label for="o1">Home odds</label><input id="o1" inputmode="decimal" placeholder="2.10"></div>
         <div><label for="ox">Draw odds</label><input id="ox" inputmode="decimal" placeholder="3.40"></div>
         <div><label for="o2">Away odds</label><input id="o2" inputmode="decimal" placeholder="3.50"></div>
         <div><label for="oo">Over 2.5 odds</label><input id="oo" inputmode="decimal" placeholder="1.90"></div>
         <div><label for="ou">Under 2.5 odds</label><input id="ou" inputmode="decimal" placeholder="1.95"></div>
+        <div><label for="ahl">Asian handicap, home line</label><input id="ahl" inputmode="decimal" placeholder="-0.5"></div>
+        <div><label for="ahh">Handicap home odds</label><input id="ahh" inputmode="decimal" placeholder="1.95"></div>
+        <div><label for="aha">Handicap away odds</label><input id="aha" inputmode="decimal" placeholder="1.95"></div>
       </div>
+      <div class="note" id="fxp" style="margin-top:12px"></div>
       <div class="row" style="margin-top:16px">
         <div><label for="pm">Your pick</label><select id="pm"></select></div>
         <div><label for="po">Odds offered</label><input id="po" inputmode="decimal" placeholder="1.85"></div>
@@ -144,8 +148,8 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--dim);min-height:44px;
     <h2>Pick log</h2>
     <div class="stats" id="lstats"></div>
     <div class="card scroll" style="margin-top:12px">
-      <table class="stack"><thead><tr><th>Date</th><th>Match</th><th>Pick</th><th class="n">Odds</th><th class="n">Stake</th><th class="n">Closing odds</th><th>Result</th><th class="n">CLV</th><th class="n">Profit</th><th></th></tr></thead><tbody id="lb"></tbody></table>
-      <p class="note" id="lnote">Picks logged from a match in This week get their closing odds (DraftKings) and result filled in automatically. For others, add the closing odds just before kickoff and the result after the match. Closing line value (CLV) shows whether you beat the final price, which is the best early sign of a real edge. Picks are saved in this browser only: back them up now and then.</p>
+      <table class="stack"><thead><tr><th>Date</th><th>Match</th><th>Pick</th><th class="n">Odds</th><th class="n">Stake</th><th class="n">Closing odds</th><th>Result</th><th class="n">CLV</th><th class="n">CLV vs fair close</th><th class="n">Profit</th><th></th></tr></thead><tbody id="lb"></tbody></table>
+      <p class="note" id="lnote">Picks logged from a match in This week get their closing odds (DraftKings) and result filled in automatically. For others, add the closing odds just before kickoff and the result after the match. Closing line value (CLV) shows whether you beat the final price, which is the best early sign of a real edge. "CLV vs fair close" fills in a few days after the match from Football-Data.co.uk: it compares your odds with the Betfair exchange's closing price with the margin taken out (the market average when Betfair has none), the sharpest benchmark there is. Results fill in from the same data. Picks are saved in this browser only: back them up now and then.</p>
       <div style="display:flex;gap:12px;flex-wrap:wrap"><button id="exp" type="button" class="ghost">Back up picks</button><label class="ghost" style="display:inline-flex;align-items:center;min-height:44px;padding:10px 16px;border:1px solid var(--line);border-radius:8px;color:var(--ink);font-weight:600;cursor:pointer;margin:0">Restore from backup<input id="imp" type="file" accept=".json,application/json" style="display:none"></label></div>
     </div>
   </section>
@@ -159,6 +163,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--dim);min-height:44px;
         <li>Bookmaker odds are still more accurate, even the early prices days before kickoff. Closing prices are more accurate again.</li>
         <li>Mixing the model with early prices didn't help. The best mix, fitted on 2024/25, gave the model zero weight: it knows nothing the market doesn't.</li>
         <li>Both teams scored in 54% of 2025/26 matches against the model's 53%. That season simply had more goals than 2024/25, when the model's over 2.5 rate matched reality (51% against 51%), so it isn't a fixed bias to correct.</li>
+        <li>Blending in an Elo rating (25% weight) made the model slightly more accurate in a test on 2025/26, but closed under a tenth of the gap to the market.</li>
         <li>Betting wherever the model saw value against the market lost money. So did betting on the best available odds whenever they beat the average price.</li>
       </ul>
       <p class="note">So when you enter odds, this page puts the market first, and the model is a second opinion. Results data alone can't beat the closing price. A real edge needs information the price doesn't reflect yet, such as confirmed lineups, injuries or rotation, or prices taken early that then shorten. Track that with the closing line value in your pick log. Serie C isn't covered because there is no free results-and-odds source for it. Data from Football-Data.co.uk, refreshed automatically every week. Currently up to <span id="asof2"></span>.</p>
@@ -172,7 +177,7 @@ const $=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pct=p=>(p*100).toFixed(p>=.995||p<.005?1:0)+'%';
 const MAXG=10;
-let MODEL=null,MATCHES=null,DB=null,BETS=[],cur=null,W=null,SEL=null;
+let MODEL=null,MATCHES=null,DB=null,BETS=[],cur=null,W=null,SEL=null,FX=null,CL=null,FXAUTO=false;
 
 function pmf(l){const a=[Math.exp(-l)];for(let k=1;k<=MAXG;k++)a.push(a[k-1]*l/k);return a}
 function matrix(lh,la,rho){const ph=pmf(lh),pa=pmf(la),P=[];let s=0;
@@ -202,6 +207,19 @@ function nm(f,x){ // Nelder-Mead, 2D
     if(Math.abs(s[2].v-s[0].v)<1e-12)break}
   s.sort((a,b)=>a.v-b.v);return s[0].p}
 const num=id=>{const v=parseFloat(String($(id).value).replace(',','.'));return v>1?v:null};
+const line=id=>{const t=String($(id).value).trim().replace(',','.');if(!t)return null;const v=parseFloat(t);return isFinite(v)&&Math.abs(v)<=5&&Number.isInteger(v*4)?v:null};
+function ahShare(P,L){ // fair home share of an Asian handicap with line L on the home side (quarter lines split the stake)
+  const parts=Math.abs(L*4%2)==1?[L-.25,L+.25]:[L];let w=0,lo=0;
+  for(let i=0;i<=MAXG;i++)for(let j=0;j<=MAXG;j++)for(const q of parts){const d=i-j+q;if(d>0)w+=P[i][j];else if(d<0)lo+=P[i][j]}
+  return w/(w+lo)}
+function fitL(rho,T,x0){ // expected goals that best match the given home/away, over 2.5 and handicap targets
+  const f=x=>{const P=matrix(Math.exp(x[0]),Math.exp(x[1]),rho),m=markets(P);let e=0;
+    if(T.tH!=null)e+=(m.H-T.tH)**2+(m.A-T.tA)**2;
+    if(T.tAH)e+=(ahShare(P,T.tAH[0])-T.tAH[1])**2;
+    e+=T.tO==null?((Math.exp(x[0])+Math.exp(x[1]))-T.sum)**2*.01:(m.O25-T.tO)**2;return e};
+  const x=nm(f,[Math.log(x0[0]),Math.log(x0[1])]);return[Math.exp(x[0]),Math.exp(x[1])]}
+function eloP(l,h,a){const E=MODEL.elo,r=l.elo;if(!E||!r||r[h]==null||r[a]==null)return null;
+  const dr=(r[h]+E.hfa-r[a])/100,sg=z=>1/(1+Math.exp(-z)),pA=sg(E.c1-E.b*dr),pAD=sg(E.c2-E.b*dr);return[1-pAD,pAD-pA,pA]}
 
 function boot(){
   const L=MODEL.leagues.slice().sort((a,b)=>order(a.code)-order(b.code));
@@ -212,7 +230,10 @@ function boot(){
   fillTeams(saved);
   for(const id of['lg'])$(id).addEventListener('change',()=>{fillTeams({});update()});
   for(const id of['ht','at'])$(id).addEventListener('change',update);
-  for(const id of['o1','ox','o2','oo','ou','po','ps','pm'])$(id).addEventListener('input',update);
+  for(const id of['o1','ox','o2','oo','ou','ahl','ahh','aha','po','ps','pm'])$(id).addEventListener('input',update);
+  for(const id of['o1','ox','o2','oo','ou','ahl','ahh','aha'])$(id).addEventListener('input',()=>{FXAUTO=false});
+  for(const id of['lg','ht','at'])$(id).addEventListener('change',()=>{showFixture(true);update()});
+  $('fxp').addEventListener('click',e=>{const b=e.target.closest('.fxb'),m=curFixture();if(!b||!m)return;fillFrom(m,b.dataset.b);FXAUTO=b.dataset.b;update()});
   $('pm').addEventListener('change',update);
   $('log').addEventListener('click',logPick);
   $('asof').textContent='Data up to '+fmtDate(MODEL.asof)+'.';$('asof2').textContent=fmtDate(MODEL.asof);
@@ -229,18 +250,25 @@ function update(){
   const l=league(),h=$('ht').value,a=$('at').value;
   try{localStorage.setItem('mp-sel',JSON.stringify({lg:l.code,ht:h,at:a}))}catch(e){}
   const th=l.teams[h],ta=l.teams[a];
-  const lh=Math.exp(l.base+l.home+th[0]+ta[1]),la=Math.exp(l.base+ta[0]+th[1]);
+  let lh=Math.exp(l.base+l.home+th[0]+ta[1]),la=Math.exp(l.base+ta[0]+th[1]);
+  const ep=eloP(l,h,a);
+  if(ep){ // blend with Elo (25% weight in a log-linear pool, chosen by backtest), keeping the expected total goals
+    const m0=markets(matrix(lh,la,l.rho)),w=MODEL.elo.pool;
+    const pl=['H','D','A'].map((k,i)=>Math.exp((1-w)*Math.log(m0[k])+w*Math.log(ep[i]))),t=pl[0]+pl[1]+pl[2];
+    [lh,la]=fitL(l.rho,{tH:pl[0]/t,tA:pl[2]/t,tO:null,sum:lh+la},[lh,la])}
   const P=matrix(lh,la,l.rho),M=markets(P);
   // market fit
-  let Q=null,QM=null;const o1=num('o1'),ox=num('ox'),o2=num('o2'),oo=num('oo'),ou=num('ou');
-  if(o1&&ox&&o2){const s=1/o1+1/ox+1/o2,tH=1/o1/s,tA=1/o2/s;let tO=null;if(oo&&ou)tO=(1/oo)/(1/oo+1/ou);
-    const f=x=>{const m=markets(matrix(Math.exp(x[0]),Math.exp(x[1]),l.rho));let e=(m.H-tH)**2+(m.A-tA)**2;
-      e+=tO==null?((Math.exp(x[0])+Math.exp(x[1]))-(lh+la))**2*.01:(m.O25-tO)**2;return e};
-    const x=nm(f,[Math.log(lh),Math.log(la)]);QM=matrix(Math.exp(x[0]),Math.exp(x[1]),l.rho);Q=markets(QM);Q._l=[Math.exp(x[0]),Math.exp(x[1])];Q._full=tO!=null}
+  let Q=null,QM=null;const o1=num('o1'),ox=num('ox'),o2=num('o2'),oo=num('oo'),ou=num('ou'),ahl=line('ahl'),ahh=num('ahh'),aha=num('aha');
+  const T={tH:null,tA:null,tO:null,tAH:null,sum:lh+la};
+  if(o1&&ox&&o2){const s=1/o1+1/ox+1/o2;T.tH=1/o1/s;T.tA=1/o2/s}
+  if(oo&&ou)T.tO=(1/oo)/(1/oo+1/ou);
+  if(ahl!=null&&ahh&&aha)T.tAH=[ahl,(1/ahh)/(1/ahh+1/aha)];
+  if(T.tH!=null||T.tAH){const x=fitL(l.rho,T,[lh,la]);QM=matrix(x[0],x[1],l.rho);Q=markets(QM);Q._l=x;Q._full=T.tO!=null;Q._ah=!!T.tAH;Q._x=T.tH!=null}
   cur={l,h,a,M,Q,lh,la};
   $('hn').textContent=h;$('an').textContent=a;
-  $('hx').textContent=`Expected goals ${lh.toFixed(2)}`;$('ax').textContent=`Expected goals ${la.toFixed(2)}`;
-  const B=Q||M;$('bar').innerHTML=[['H','var(--home)'],['D','var(--draw)'],['A','var(--away)']].map(([k,c])=>`<div style="width:${B[k]*100}%;background:${c}">${pct(B[k])}</div>`).join('');$('src').textContent=Q?'Market fair probabilities from the odds you entered. Model: '+pct(M.H)+' / '+pct(M.D)+' / '+pct(M.A)+'.':'Model probabilities. Enter bookmaker odds below for the market view, which is more accurate.';
+  const er=l.elo||{};
+  $('hx').textContent=`Expected goals ${lh.toFixed(2)}`+(er[h]?` · Elo ${er[h]}`:'');$('ax').textContent=`Expected goals ${la.toFixed(2)}`+(er[a]?` · Elo ${er[a]}`:'');
+  const B=Q||M;$('bar').innerHTML=[['H','var(--home)'],['D','var(--draw)'],['A','var(--away)']].map(([k,c])=>`<div style="width:${B[k]*100}%;background:${c}">${pct(B[k])}</div>`).join('');$('src').textContent=Q?(Q._x?'Market fair probabilities from the odds you entered. ':'Market fair probabilities from the handicap and goals odds you entered. ')+'Model: '+pct(M.H)+' / '+pct(M.D)+' / '+pct(M.A)+'.':'Model probabilities (goal ratings blended with Elo). Enter bookmaker odds below for the market view, which is more accurate.';
   $('mk').innerHTML=MK.filter(([k])=>!['1X','X2','BN','U15','U35','HO15','AO15'].includes(k)).map(([k,n])=>{const q=Q?Q[k]:null,b=q??M[k];
     return `<tr><td>${esc(n)}</td><td class="n">${pct(M[k])}</td><td class="n">${q==null?'–':pct(q)}</td><td class="n">${(1/b).toFixed(2)}</td></tr>`}).join('');
   const S=QM||P;let best=[];let cells='<div class="h"></div>'+[0,1,2,3,4,5].map(j=>`<div class="h">${j}</div>`).join('');
@@ -249,8 +277,43 @@ function update(){
     const al=Math.min(1,v/mx);cells+=`<div style="background:color-mix(in srgb,var(--acc) ${Math.round(al*85)}%,transparent);color:${al>.5?'#10251a':'var(--ink)'}">${(v*100).toFixed(1)}</div>`}}
   $('cs').innerHTML=cells;best.sort((x,y)=>y[0]-x[0]);
   $('topcs').textContent=`${QM?'From the market prices. ':''}Most likely: `+best.slice(0,3).map(([v,i,j])=>`${i}-${j} (${(v*100).toFixed(1)}%)`).join(', ')+'.';
-  records(l,h,a);verdict();
+  records(l,h,a);verdict();showFixture(false);
 }
+
+// ---- Football-Data.co.uk prices (data/fixtures.json and data/closing.json, refreshed daily) ----
+const BOOK={bfe:'Betfair exchange',avg:'Market average',b365:'Bet365'};
+const isoDay=n=>{const d=new Date(Date.now()+n*864e5);return d.toISOString().slice(0,10)};
+function curFixture(){if(!FX||!MODEL)return null;const l=league(),h=$('ht').value,a=$('at').value,y=isoDay(-1);
+  return FX.matches.find(m=>m.div==l.code&&m.home==h&&m.away==a&&m.date>=y)||null}
+const ODDS=['o1','ox','o2','oo','ou','ahl','ahh','aha'];
+function fillFrom(m,bk){const o=m.odds[bk]||{},x=o['1x2']||[],u=o.ou||[],ah=m.ah!=null&&o.ah?o.ah:[];
+  const v=[x[0],x[1],x[2],u[0],u[1],ah.length?m.ah:'',ah[0],ah[1]];ODDS.forEach((id,i)=>{$(id).value=v[i]??''})}
+function showFixture(auto){const m=curFixture();
+  if(!m){if(auto&&FXAUTO){ODDS.forEach(id=>{$(id).value=''});FXAUTO=false}$('fxp').innerHTML='';return}
+  const books=Object.keys(BOOK).filter(k=>m.odds[k]&&m.odds[k]['1x2']);
+  if(auto&&books.length&&(FXAUTO||ODDS.every(id=>!$(id).value.trim()))){fillFrom(m,books[0]);FXAUTO=books[0]}
+  const mx=m.odds.max&&m.odds.max['1x2'];
+  $('fxp').innerHTML=`Early prices for this match (${esc(fmtDate(m.date))}${m.time?', '+esc(m.time)+' UK time':''}) from Football-Data.co.uk. Fill the boxes with: `+
+    books.map(k=>`<button type="button" class="ghost fxb" data-b="${k}" aria-pressed="${FXAUTO==k}" style="min-height:36px;padding:6px 10px;margin:4px 6px 0 0">${BOOK[k]}${FXAUTO==k?' ✓':''}</button>`).join('')+
+    (mx?`<br>Best single price on offer: ${mx.map(v=>v.toFixed(2)).join(' / ')}. It is often stale or from a bookmaker you can't use, so treat it as a ceiling.`:'')}
+function fairClose(b){ // fair closing probability of a pick's market, from Betfair exchange (or market average) closing prices
+  if(!CL||!MODEL)return null;const day=(b.placed||'').slice(0,10);
+  const m=CL.matches.find(x=>x.div==b.league&&x.home==b.home&&x.away==b.away&&x.date>=day);if(!m)return null;
+  const bk=['bfe','avg'].find(k=>m.odds[k]&&m.odds[k]['1x2']);if(!bk)return{m};
+  const o=m.odds[bk],x=o['1x2'],s=1/x[0]+1/x[1]+1/x[2],T={tH:1/x[0]/s,tA:1/x[2]/s,tO:null,tAH:null,sum:2.6};
+  if(o.ou)T.tO=(1/o.ou[0])/(1/o.ou[0]+1/o.ou[1]);
+  if(o.ah&&m.ah!=null)T.tAH=[m.ah,(1/o.ah[0])/(1/o.ah[0]+1/o.ah[1])];
+  const k=b.market;let p=null;
+  if(k=='H')p=T.tH;else if(k=='A')p=T.tA;else if(k=='D')p=1-T.tH-T.tA;
+  else if(k=='O25'&&T.tO!=null)p=T.tO;else if(k=='U25'&&T.tO!=null)p=1-T.tO;
+  else if(T.tO!=null){const lg=MODEL.leagues.find(q=>q.code==b.league),rho=lg?lg.rho:-.05;const L=fitL(rho,T,[1.4,1.2]);p=markets(matrix(L[0],L[1],rho))[k]}
+  return{m,p,src:bk}}
+function settleFromClosing(){let ch=false;
+  for(const b of BETS){if(b.fairClose&&b.result)continue;const f=fairClose(b);if(!f)continue;
+    if(!b.fairClose&&f.p>0){b.fairClose=+f.p.toFixed(4);b.fairSrc=f.src;ch=true}
+    if(!b.result){const[h,a]=f.m.score;const win={H:h>a,D:h==a,A:h<a,'1X':h>=a,X2:h<=a,BY:h>0&&a>0,BN:!(h>0&&a>0),O15:h+a>1,U15:h+a<2,O25:h+a>2,U25:h+a<3,O35:h+a>3,U35:h+a<4,HO05:h>0,AO05:a>0,HCS:a==0,ACS:h==0,HO15:h>1,AO15:a>1}[b.market];
+      if(win!==undefined){b.result=win?'won':'lost';ch=true}}}
+  if(ch){saveBets();drawLog()}}
 
 function records(l,h,a){
   const sc=MODEL.season||'2627',SEASON_START=`20${sc.slice(0,2)}-07-01`;
@@ -314,15 +377,17 @@ function drawLog(){
   const lab=k=>MK.find(m=>m[0]==k)?.[1]||k;
   const pl=b=>b.result=='won'?b.stake*(b.odds-1):b.result=='lost'?-b.stake:b.result=='void'?0:null;
   const clv=b=>b.close>1?b.odds/b.close-1:null;
-  $('lb').innerHTML=BETS.map(b=>{const p=pl(b),c=clv(b);return `<tr data-id="${esc(b.id)}"><td>${esc(b.placed.slice(0,10))}</td><td>${esc(b.home)} v ${esc(b.away)}</td><td>${esc(lab(b.market))}</td><td class="n">${Number(b.odds).toFixed(2)}</td><td class="n">${esc(b.stake)}</td>
+  const fclv=b=>b.fairClose>0?b.odds*b.fairClose-1:null;
+  $('lb').innerHTML=BETS.map(b=>{const p=pl(b),c=clv(b),fc=fclv(b);return `<tr data-id="${esc(b.id)}"><td>${esc(b.placed.slice(0,10))}</td><td>${esc(b.home)} v ${esc(b.away)}</td><td>${esc(lab(b.market))}</td><td class="n">${Number(b.odds).toFixed(2)}</td><td class="n">${esc(b.stake)}</td>
     <td class="n"><input aria-label="Closing odds" class="cl" inputmode="decimal" style="width:90px;min-height:36px;padding:6px" value="${b.close?esc(b.close):''}"></td>
     <td><select aria-label="Result" class="rs" style="min-height:36px;padding:6px">${['','won','lost','void'].map(r=>`<option value="${r}"${b.result==r?' selected':''}>${r?r[0].toUpperCase()+r.slice(1):'Pending'}</option>`).join('')}</select></td>
-    <td class="n ${c==null?'':c>0?'pos':'neg'}">${c==null?'–':(c>0?'+':'')+(c*100).toFixed(1)+'%'}</td><td class="n ${p==null?'':p>=0?'pos':'neg'}">${p==null?'–':(p>0?'+':'')+p.toFixed(2)}</td>
-    <td><button class="ghost del" type="button" style="min-height:36px;padding:6px 10px">Delete</button></td></tr>`}).join('')||'<tr><td colspan="10" class="note">No picks logged yet.</td></tr>';
+    <td class="n ${c==null?'':c>0?'pos':'neg'}">${c==null?'–':(c>0?'+':'')+(c*100).toFixed(1)+'%'}</td><td class="n ${fc==null?'':fc>0?'pos':'neg'}" title="${fc==null?'':b.fairSrc=='avg'?'Against the market average close':'Against the Betfair exchange close'}">${fc==null?'–':(fc>0?'+':'')+(fc*100).toFixed(1)+'%'}</td><td class="n ${p==null?'':p>=0?'pos':'neg'}">${p==null?'–':(p>0?'+':'')+p.toFixed(2)}</td>
+    <td><button class="ghost del" type="button" style="min-height:36px;padding:6px 10px">Delete</button></td></tr>`}).join('')||'<tr><td colspan="11" class="note">No picks logged yet.</td></tr>';
   const settled=BETS.filter(b=>pl(b)!=null),wc=BETS.filter(b=>clv(b)!=null);
   const st=settled.reduce((s,b)=>s+Number(b.stake),0),pr=settled.reduce((s,b)=>s+pl(b),0);
   const ac=wc.length?wc.reduce((s,b)=>s+clv(b),0)/wc.length:null;
-  $('lstats').innerHTML=[['Picks logged',BETS.length],['Settled',settled.length],['Profit (units)',settled.length?(pr>0?'+':'')+pr.toFixed(2):'–'],['Return on stake',st?((pr/st*100).toFixed(1)+'%'):'–'],['Average CLV',ac==null?'–':((ac>0?'+':'')+(ac*100).toFixed(1)+'%')],['Beat the close',wc.length?`${wc.filter(b=>clv(b)>0).length} of ${wc.length}`:'–']]
+  const wf=BETS.filter(b=>fclv(b)!=null),af=wf.length?wf.reduce((s,b)=>s+fclv(b),0)/wf.length:null;
+  $('lstats').innerHTML=[['Picks logged',BETS.length],['Settled',settled.length],['Profit (units)',settled.length?(pr>0?'+':'')+pr.toFixed(2):'–'],['Return on stake',st?((pr/st*100).toFixed(1)+'%'):'–'],['Average CLV',ac==null?'–':((ac>0?'+':'')+(ac*100).toFixed(1)+'%')],['Beat the close',wc.length?`${wc.filter(b=>clv(b)>0).length} of ${wc.length}`:'–'],['CLV vs fair close',af==null?'–':((af>0?'+':'')+(af*100).toFixed(1)+'%')+` <span class="note" style="font-size:14px;font-family:Barlow">(${wf.length})</span>`]]
     .map(([a,b])=>`<div><span class="note">${a}</span><b>${b}</b></div>`).join('');
 }
 $('lb').addEventListener('change',e=>{const tr=e.target.closest('tr');if(!tr)return;const b=BETS.find(x=>x.id==tr.dataset.id);if(!b)return;
@@ -372,6 +437,8 @@ function autoSettle(){ // closing odds and results for picks logged from "This w
 async function getJSON(u){const r=await fetch(u);if(!r.ok)throw new Error(u);return r.json()}
 getJSON('data/model.json').then(m=>{MODEL=m;$('status').textContent='Loading match history…';boot();
   $('wl').innerHTML+=MODEL.leagues.slice().sort((a,b)=>order(a.code)-order(b.code)).map(l=>`<option value="${esc(l.code)}">${esc(l.name)}</option>`).join('');
+  getJSON('data/fixtures.json').then(f=>{FX=f;showFixture(true);update()}).catch(()=>{});
+  getJSON('data/closing.json').then(c=>{CL=c;settleFromClosing()}).catch(()=>{});
   getJSON('data/watch.json').then(w=>{W=w;drawWeek();autoSettle()}).catch(()=>{$('wb').innerHTML='<tr><td colspan="5" class="note" style="padding:16px">Fixture feed not available yet.</td></tr>'});
   return getJSON('data/matches.json')}).then(x=>{MATCHES=x;$('status').textContent='';update()}).catch(e=>{$('status').textContent='Could not load the data. Reload the page to try again.'});
 initDb();
