@@ -1,0 +1,275 @@
+[
+ {
+  "id": "seed-2026-12-w1-01",
+  "eid": "401878502",
+  "placed": "2026-12-19T15:00",
+  "league": "SC1",
+  "home": "Stenhousemuir",
+  "away": "Inverness C",
+  "market": "A",
+  "odds": null,
+  "stake": null,
+  "book": "Betpawa",
+  "model": 0.4107,
+  "mkt": 0.5977,
+  "close": 1.588,
+  "closeAuto": true,
+  "result": "won",
+  "score": [
+   "2",
+   "1"
+  ]
+ },
+ {
+  "id": "seed-2026-12-w1-02",
+  "eid": "401878740",
+  "placed": "2026-12-19T15:00",
+  "league": "E0",
+  "home": "Bournemouth",
+  "away": "Coventry",
+  "market": "H",
+  "odds": null,
+  "stake": null,
+  "book": "Betpawa",
+  "model": 0.5836,
+  "mkt": 0.6779,
+  "close": 1.408,
+  "closeAuto": true,
+  "result": "won",
+  "score": [
+   "1",
+   "1"
+  ]
+ },
+ {
+  "id": "seed-2026-12-w1-03",
+  "eid": "401879199",
+  "placed": "2026-12-19T15:00",
+  "league": "E0",
+  "home": "Man City",
+  "away": "Hull",
+  "market": "H",
+  "odds": null,
+  "stake": null,
+  "book": "Betpawa",
+  "model": 0.7756,
+  "mkt": 0.7937,
+  "close": 1.2,
+  "closeAuto": true,
+  "result": "won",
+  "score": [
+   "2",
+   "1"
+  ]
+ },
+ {
+  "id": "seed-2026-12-w1-04",
+  "eid": "401882762",
+  "placed": "2026-12-19T20:00",
+  "league": "SP1",
+  "home": "Barcelona",
+  "away": "Sociedad",
+  "market": "H",
+  "odds": null,
+  "stake": null,
+  "book": "Betpawa",
+  "model": 0.7916,
+  "mkt": 0.8358,
+  "close": 1.143,
+  "closeAuto": true,
+  "result": "won",
+  "score": [
+   "3",
+   "0"
+  ]
+ },
+ {
+  "id": "seed-2026-12-w1-05",
+  "eid": "401875506",
+  "placed": "2026-12-20T11:15",
+  "league": "N1",
+  "home": "Nijmegen",
+  "away": "Den Haag",
+  "market": "H",
+  "odds": null,
+  "stake": null,
+  "book": "Betpawa",
+  "model": 0.6343,
+  "mkt": 0.6164,
+  "close": 1.526,
+  "closeAuto": true,
+  "result": "won",
+  "score": [
+   "3",
+   "0"
+  ]
+ },
+ {
+  "id": "seed-2026-12-w1-06",
+  "eid": "401878739",
+  "placed": "2026-12-20T14:00",
+  "league": "E0",
+  "home": "Brighton",
+  "away": "Ipswich",
+  "market": "H",
+  "odds": null,
+  "stake": null,
+  "book": "Betpawa",
+  "model": 0.6384,
+  "mkt": 0.7383,
+  "close": 1.294,
+  "closeAuto": true,
+  "result": "won",
+  "score": [
+   "4",
+   "0"
+  ]
+ },
+ {
+  "id": "seed-2026-12-w1-07",
+  "eid": "401879200",
+  "placed": "2026-12-19T17:30",
+  "league": "E0",
+  "home": "Liverpool",
+  "away": "Tottenham",
+  "market": "BY",
+  "odds": null,
+  "stake": null,
+  "book": "Betpawa",
+  "model": 0.5643,
+  "mkt": 0.5708,
+  "close": null,
+  "closeAuto": false,
+  "result": "won",
+  "score": [
+   "2",
+   "1"
+  ]
+ },
+ {
+  "id": "seed-2026-12-w1-08",
+  "eid": "401878304",
+  "placed": "2026-12-20T14:30",
+  "league": "SC0",
+  "home": "Rangers",
+  "away": "Hearts",
+  "market": "H",
+  "odds": null,
+  "stake": null,
+  "book": "Betpawa",
+  "model": 0.4821,
+  "mkt": 0.6063,
+  "close": 1.556,
+  "closeAuto": true,
+  "result": "won",
+  "score": [
+   "4",
+   "1"
+  ]
+ },
+ {
+  "id": "seed-2026-12-w1-09",
+  "eid": "401878909",
+  "placed": "2026-12-20T15:00",
+  "league": "B1",
+  "home": "St Truiden",
+  "away": "Kortrijk",
+  "market": "H",
+  "odds": null,
+  "stake": null,
+  "book": "Betpawa",
+  "model": 0.6343,
+  "mkt": 0.6854,
+  "close": 1.377,
+  "closeAuto": true,
+  "result": "won",
+  "score": [
+   "5",
+   "1"
+  ]
+ },
+ {
+  "id": "seed-2026-12-w1-10",
+  "eid": "401896801",
+  "placed": "2026-12-20T15:30",
+  "league": "G1",
+  "home": "Panathinaikos",
+  "away": "Iraklis",
+  "market": "H",
+  "odds": null,
+  "stake": null,
+  "book": "Betpawa",
+  "model": 0.7231,
+  "mkt": 0.8293,
+  "close": 1.143,
+  "closeAuto": true,
+  "result": "won",
+  "score": [
+   "3",
+   "1"
+  ]
+ },
+ {
+  "id": "seed-2026-12-w1-11",
+  "eid": "401875507",
+  "placed": "2026-12-20T15:45",
+  "league": "N1",
+  "home": "Go Ahead Eagles",
+  "away": "Ajax",
+  "market": "A",
+  "odds": null,
+  "stake": null,
+  "book": "Betpawa",
+  "model": 0.483,
+  "mkt": 0.5859,
+  "close": 1.606,
+  "closeAuto": true,
+  "result": "lost",
+  "score": [
+   "0",
+   "0"
+  ]
+ },
+ {
+  "id": "seed-2026-12-w1-12",
+  "eid": "401882286",
+  "placed": "2026-12-20T20:00",
+  "league": "SP2",
+  "home": "Castellon",
+  "away": "Granada",
+  "market": "H",
+  "odds": null,
+  "stake": null,
+  "book": "Betpawa",
+  "model": 0.5766,
+  "mkt": 0.6815,
+  "close": 1.385,
+  "closeAuto": true,
+  "result": "won",
+  "score": [
+   "1",
+   "0"
+  ]
+ },
+ {
+  "id": "seed-2026-12-w1-13",
+  "eid": "401882763",
+  "placed": "2026-12-20T20:00",
+  "league": "SP1",
+  "home": "La Coruna",
+  "away": "Real Madrid",
+  "market": "A",
+  "odds": null,
+  "stake": null,
+  "book": "Betpawa",
+  "model": 0.631,
+  "mkt": 0.7985,
+  "close": 1.2,
+  "closeAuto": true,
+  "result": "won",
+  "score": [
+   "0",
+   "3"
+  ]
+ }
+]
