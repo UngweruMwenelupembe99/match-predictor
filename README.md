@@ -7,9 +7,13 @@ A football match prediction page for 22 European leagues (Premier League, La Lig
 - `scripts/update.py` downloads results from [Football-Data.co.uk](https://www.football-data.co.uk/) and refits the model.
 - `.github/workflows/update-data.yml` runs the update every Tuesday and commits the new data. Run it by hand from the Actions tab with "Run workflow".
 
+## Withholding tax
+
+Betpawa Malawi withholds 15% of the profit on a winning bet. Edges, value flags, minimum odds and break-even rates all allow for it (`TAX` in `index.html`). For an accumulator the tax comes off the whole slip once, so legs show their edge before tax and the slip shows it after tax. A slip or bet can also store the amount actually paid out, which profit then uses.
+
 ## Suggested bets
 
-The "Suggested bets" table lists singles for upcoming matches where the market already rates the team at 40-85% and the other signals all agree: a price shortening since it opened, better form (points per game over the last six), more rest, the opponent's cup or European fixture just before or after, missing regulars in the confirmed line-ups and injury doubts. Anything against the pick, such as the team's own rotation risk or a drifting price, rules it out. Each pick shows the minimum Betpawa odds worth taking (fair odds plus 2%), and doubles pair the top picks from different matches. These signals haven't been backtested; picks logged from the table are marked so the pick log can measure them.
+The "Suggested bets" table lists singles for upcoming matches where the market already rates the team at 50-85% and the other signals all agree: a price shortening since it opened, better form (points per game over the last six), more rest, the opponent's cup or European fixture just before or after, missing regulars in the confirmed line-ups and injury doubts. Anything against the pick, such as the team's own rotation risk or a drifting price, rules it out. Each pick shows the minimum Betpawa odds worth taking (fair odds plus 2%, after tax), and doubles pair the top picks from different matches. These signals haven't been backtested; picks logged from the table are marked so the pick log can measure them.
 
 ## Bet log and value flags
 

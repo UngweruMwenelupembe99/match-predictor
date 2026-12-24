@@ -83,7 +83,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--dim);min-height:44px;
 
   <section id="suggest" style="margin-top:20px">
     <h2>Suggested bets</h2>
-    <p class="note" style="margin-top:0">Singles where the market already rates the team at 40-85% and form, rest, the next fixture, line-ups, injuries and price moves all point the same way, with nothing against. Bet only when Betpawa's odds are at least the <b>minimum odds</b> shown; below that the margin makes it a losing bet whatever happens. Doubles pair the top singles from different matches. Click a pick to check it and log it. These signals are a filter, not proof: picks logged from here are marked, so the pick log can show whether they actually do better.</p>
+    <p class="note" style="margin-top:0">Singles where the market already rates the team at 50-85% and form, rest, the next fixture, line-ups, injuries and price moves all point the same way, with nothing against. Bet only when Betpawa's odds are at least the <b>minimum odds</b> shown, which include the 15% tax on winnings; below that the margin and the tax make it a losing bet over time, whatever happens on the day. Use the same small stake every time, and never raise it to win back losses. Doubles pair the top singles from different matches. Click a pick to check it and log it. These signals are a filter, not proof: picks logged from here are marked, so the pick log can show whether they actually do better.</p>
     <div class="card scroll" style="padding:0"><table id="sgt"><thead><tr><th style="padding-left:16px">Kick-off</th><th>Pick</th><th class="n">Fair chance</th><th class="n">Minimum odds</th><th>Why</th></tr></thead><tbody id="sgb"><tr><td colspan="5" class="note" style="padding:16px">Loading…</td></tr></tbody></table></div>
     <div id="sgd"></div>
     <p class="note" id="sgn"></p>
@@ -154,7 +154,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--dim);min-height:44px;
     <div id="slips"></div>
     <div class="card scroll" style="margin-top:12px">
       <table class="stack"><thead><tr><th>Date</th><th>Match</th><th>Pick</th><th class="n">Odds</th><th class="n">Stake</th><th class="n">Edge</th><th class="n">Closing odds</th><th>Result</th><th class="n">CLV</th><th class="n">Profit</th><th></th></tr></thead><tbody id="lb"></tbody></table>
-      <p class="note" id="lnote">Picks logged from a match in This week get their closing odds (DraftKings) and result filled in automatically. For others, add the closing odds just before kickoff and the result after the match. Edge compares your odds with the market's fair chance when the pick was logged (the model's when there was no market); <span class="vt">Value</span> marks picks at least 2% better than fair. Closing line value (CLV) shows whether you beat the final price, which is the best early sign of a real edge. Use the same stake unit throughout, such as kwacha or 1% of your bankroll. Picks are saved in this browser only: back them up now and then.</p>
+      <p class="note" id="lnote">Picks logged from a match in This week get their closing odds (DraftKings) and result filled in automatically. For others, add the closing odds just before kickoff and the result after the match. Edge compares your odds with the market's fair chance when the pick was logged (the model's when there was no market); <span class="vt">Value</span> marks picks at least 2% better than fair after the 15% tax on winnings (for accumulators, the tax is counted once on the whole slip). Closing line value (CLV) shows whether you beat the final price, which is the best early sign of a real edge. Use the same stake unit throughout, such as kwacha or 1% of your bankroll. Picks are saved in this browser only: back them up now and then.</p>
       <details id="addwrap" style="margin:12px 0"><summary style="font-weight:600;cursor:pointer;min-height:44px;display:flex;align-items:center">Add a bet by hand</summary>
         <p class="note" style="margin-top:0">For a bet you placed elsewhere, or a match the page can't analyse. Without market odds it gets no edge. For an accumulator, add each leg with the same accumulator name and the slip's stake.</p>
         <div class="row">
@@ -195,6 +195,9 @@ const $=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pct=p=>(p*100).toFixed(p>=.995||p<.005?1:0)+'%';
 const MAXG=10;
+const VALUE=.02,TAX=.15; // VALUE: smallest edge over fair, after tax, that counts as value. TAX: Betpawa Malawi withholds 15% of the profit on a winning bet
+const net=o=>1+(o-1)*(1-TAX); // what odds really pay after tax
+const minOdds=p=>1+((1+VALUE)/p-1)/(1-TAX); // lowest odds that are value after tax for a pick with fair chance p
 let MODEL=null,MATCHES=null,DB=null,BETS=[],cur=null,W=null,SEL=null,SUG=null;
 
 function pmf(l){const a=[Math.exp(-l)];for(let k=1;k<=MAXG;k++)a.push(a[k-1]*l/k);return a}
@@ -310,18 +313,18 @@ function verdict(){
   if(!c){return}
   const pm=c.M[k],pq=c.Q?c.Q[k]:null;
   if(!po){$('verdict').textContent=`${name}: model ${pct(pm)}`+(pq!=null?`, market ${pct(pq)}`:'');$('vnote').textContent='Enter the odds offered to see whether the price is fair.';return}
-  const imp=1/po,ref=pq??pm,edge=po*ref-1;
-  $('verdict').innerHTML=`${esc(name)} at ${po.toFixed(2)}: <span class="${edge>0?'pos':'neg'}">${edge>0?'+':''}${(edge*100).toFixed(1)}% vs ${pq!=null?'market fair price':'model'}</span> `+(pq==null?'':edge>=VALUE?'<span class="vt">Value bet</span>':'<span class="vt nv">No value</span>');
-  const parts=[`The price implies ${pct(imp)}. Model says ${pct(pm)} (fair odds ${(1/pm).toFixed(2)}).`];
+  const imp=1/po,ref=pq??pm,edge=net(po)*ref-1;
+  $('verdict').innerHTML=`${esc(name)} at ${po.toFixed(2)}: <span class="${edge>0?'pos':'neg'}">${edge>0?'+':''}${(edge*100).toFixed(1)}% after tax vs ${pq!=null?'market fair price':'model'}</span> `+(pq==null?'':edge>=VALUE?'<span class="vt">Value bet</span>':'<span class="vt nv">No value</span>');
+  const parts=[`After the ${TAX*100}% tax on winnings, ${po.toFixed(2)} pays like ${net(po).toFixed(2)}, so it needs to win ${pct(1/net(po))} of the time to break even. Model says ${pct(pm)} (fair odds ${(1/pm).toFixed(2)}).`];
   if(pq!=null)parts.push(`Market fair probability is ${pct(pq)} (fair odds ${(1/pq).toFixed(2)})${c.Q._full?'':', using 1X2 odds only; add over/under odds for goals markets'}.`);
   else parts.push('Add the 1X2 and over/under odds above to compare against the market, which is the stronger guide.');
   if(pq!=null&&Math.abs(pm-pq)>.06)parts.push('The model and the market disagree a lot here. In testing, the market was usually right.');
-  if(pq!=null&&edge<VALUE)parts.push(`It needs odds of at least ${((1+VALUE)/pq).toFixed(2)} to be a value bet. Below that you pay the bookmaker's margin, so even a likely winner loses money over time.`);
+  if(pq!=null&&edge<VALUE)parts.push(`It needs odds of at least ${minOdds(pq).toFixed(2)} to be a value bet after tax. Below that the margin and the tax make it a losing bet over time, however likely it is to win: skip it.`);
   $('vnote').textContent=parts.join(' ');
 }
 
 // pick log (saved in this browser)
-const KEY='mp-bets-v1',DELKEY='mp-bets-del',VALUE=.02; // VALUE: smallest edge over the fair price that counts as a value bet
+const KEY='mp-bets-v1',DELKEY='mp-bets-del';
 const nOdds=v=>{const x=parseFloat(String(v??'').replace(',','.'));return x>1?x:null};
 const nStake=v=>{const x=parseFloat(String(v??'').replace(',','.'));return x>0?x:null};
 function loadBets(){try{BETS=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){BETS=[]}BETS.sort((a,b)=>b.placed.localeCompare(a.placed))}
@@ -353,17 +356,17 @@ function addManual(){
   if(saveBets())$('lnote').textContent='Bet added.';for(const i of['mh','ma','mo'])$(i).value='';drawLog();
 }
 const lab=k=>MK.find(m=>m[0]==k)?.[1]||k;
-const pl=b=>b.slip?null:b.result=='void'?0:!(b.odds>1&&b.stake>0)?null:b.result=='won'?b.stake*(b.odds-1):b.result=='lost'?-b.stake:null;
+const pl=b=>b.slip?null:b.result=='void'?0:b.result=='won'&&b.payout!=null&&b.stake>0?b.payout-b.stake:!(b.odds>1&&b.stake>0)?null:b.result=='won'?b.stake*(net(b.odds)-1):b.result=='lost'?-b.stake:null;
 const clv=b=>b.close>1&&b.odds>1?b.odds/b.close-1:null;
-const edgeOf=b=>{const r=b.mkt??b.model;return r&&b.odds>1?b.odds*r-1:null};
+const edgeOf=b=>{const r=b.mkt??b.model;return r&&b.odds>1?(b.slip?b.odds:net(b.odds))*r-1:null}; // singles after tax; accumulator legs before tax (the tax applies to the whole slip)
 function slips(){const g={};for(const b of BETS)if(b.slip)(g[b.slip]=g[b.slip]||[]).push(b);
   return Object.entries(g).map(([name,legs])=>{const live=legs.filter(b=>b.result!='void'),stake=legs.find(b=>b.slipStake>0)?.slipStake??null;
     const odds=live.every(b=>b.odds>1)?live.reduce((s,b)=>s*b.odds,1):null;
     const result=legs.some(b=>b.result=='lost')?'lost':legs.every(b=>b.result=='won'||b.result=='void')?'won':'';
     const fair=live.every(b=>(b.mkt??b.model))?live.reduce((s,b)=>s*(b.mkt??b.model),1):null;
     const paid=legs.find(b=>b.slipPayout!=null)?.slipPayout; // actual payout after tax, when known
-    const profit=result=='lost'&&stake?-stake:result=='won'&&stake&&paid!=null?paid-stake:result=='won'&&stake&&odds?stake*(odds-1):null;
-    return{name,legs,stake,odds,result,fair,paid,edge:fair&&odds?odds*fair-1:null,profit,placed:legs.map(b=>b.placed).sort()[0]}}).sort((a,b)=>b.placed.localeCompare(a.placed))}
+    const profit=result=='lost'&&stake?-stake:result=='won'&&stake&&paid!=null?paid-stake:result=='won'&&stake&&odds?stake*(net(odds)-1):null;
+    return{name,legs,stake,odds,result,fair,paid,edge:fair&&odds?net(odds)*fair-1:null,profit,placed:legs.map(b=>b.placed).sort()[0]}}).sort((a,b)=>b.placed.localeCompare(a.placed))}
 const signed=(x,d=1)=>(x>0?'+':'')+(x*100).toFixed(d)+'%';
 function drawLog(){
   const inp=(c,lab,v,w)=>`<input aria-label="${lab}" class="${c}" inputmode="decimal" style="width:${w}px;min-height:36px;padding:6px" value="${v==null?'':esc(v)}">`;
@@ -378,7 +381,7 @@ function drawLog(){
     <td><button class="ghost del" type="button" style="min-height:36px;padding:6px 10px">Delete</button></td></tr>`}).join('')||'<tr><td colspan="11" class="note">No picks logged yet.</td></tr>';
   const decided=BETS.filter(b=>b.result=='won'||b.result=='lost'),won=decided.filter(b=>b.result=='won').length;
   const priced=decided.filter(b=>b.odds>1),avgO=priced.length?priced.reduce((s,b)=>s+b.odds,0)/priced.length:null;
-  const be=priced.length?priced.reduce((s,b)=>s+1/b.odds,0)/priced.length:null; // hit rate needed to break even at these odds
+  const be=priced.length?priced.reduce((s,b)=>s+1/net(b.odds),0)/priced.length:null; // hit rate needed to break even at these odds, after tax
   const settled=BETS.filter(b=>pl(b)!=null),wc=BETS.filter(b=>clv(b)!=null),we=BETS.filter(b=>b.mkt!=null&&edgeOf(b)!=null);
   const SL=slips(),ss=SL.filter(x=>x.profit!=null);
   const st=settled.reduce((s,b)=>s+Number(b.stake),0)+ss.reduce((s,x)=>s+x.stake,0),pr=settled.reduce((s,b)=>s+pl(b),0)+ss.reduce((s,x)=>s+x.profit,0);
@@ -400,7 +403,7 @@ function drawLog(){
     return `<div class="card" style="margin-top:12px"><h3 style="margin-top:0">${esc(x.name)}</h3>
     <p style="margin:0">${n} legs at total odds <b>${x.odds?x.odds.toFixed(2):'–'}</b>, stake <b>${x.stake??'–'}</b>: <b class="${x.result=='won'?'pos':x.result=='lost'?'neg':''}">${res}${x.profit!=null?` (${x.profit>0?'+':''}${x.profit.toFixed(2)})`:''}</b>${x.paid!=null&&x.result=='won'?`, paid out ${x.paid.toFixed(2)} after tax`:''}.
     ${x.fair?` Fair chance of every leg winning: <b>${x.fair<.01?(x.fair*100).toFixed(2):(x.fair*100).toFixed(1)}%</b>, about 1 in ${Math.round(1/x.fair)}.`:''}
-    ${x.edge!=null?` Edge on the slip: <span class="${x.edge>0?'pos':'neg'}">${signed(x.edge)}</span>.`:''}</p>
+    ${x.edge!=null?` Edge on the slip after tax: <span class="${x.edge>0?'pos':'neg'}">${signed(x.edge)}</span>.`:''}</p>
     ${x.edge!=null&&x.edge<0?`<p class="note" style="margin-bottom:0">Each leg's edge multiplies, so small losses on every pick add up to a big one on the slip. Legs with no value make an accumulator worse, not safer.</p>`:''}</div>`}).join('');
   $('lstats').innerHTML+=(missing?`<p class="note" style="grid-column:1/-1;margin:0">${missing} settled ${missing==1?'bet needs':'bets need'} odds and a stake before profit and return can count ${missing==1?'it':'them'}.</p>`:'');
 }
@@ -477,7 +480,7 @@ function suggestions(){
     if(e.state!='pre'||new Date(e.ko)<now||!e.cur)continue;const f=fair(e.cur),o=fair(e.open);if(!f)continue;
     const S={home:sideInfo(e,'home'),away:sideInfo(e,'away')};
     for(const[side,k,i]of[['home','H',0],['away','A',2]]){
-      const p=f[i];if(p<.4||p>.85)continue; // long shots are noisy; very short prices leave no room for Betpawa's margin
+      const p=f[i];if(p<.5||p>.85)continue; // long shots are noisy; very short prices leave no room for Betpawa's margin
       const me=S[side],op=S[side=='home'?'away':'home'],why=[],warn=[];let sc=0;
       const mv=o?(p-o[i])*100:0;
       if(mv>=4){sc+=2;why.push(`Price shortening: ${Math.round(o[i]*100)}% at open, ${Math.round(p*100)}% now`)}
@@ -494,7 +497,7 @@ function suggestions(){
       if(op.miss!=null&&(op.miss>=2||op.gk)){sc+=op.miss>=3||op.gk?2:1;why.push(`${op.name} line-up without ${op.miss} regulars${op.gk?' and a new keeper':''}`)}
       if(me.out.length>=2){sc-=1;warn.push(`Doubts: ${me.out.join(', ')}`)}
       if(op.out.length>=2){sc+=1;why.push(`${op.name} doubts: ${op.out.join(', ')}`)}
-      R.push({e,side,k,p,sc,why,warn,min:(1+VALUE)/p,team:me.name,opp:op.name})}}
+      R.push({e,side,k,p,sc,why,warn,min:minOdds(p),team:me.name,opp:op.name})}}
   return R.sort((a,b)=>b.sc-a.sc||b.p-a.p)}
 function drawSuggest(){
   if(!W||!MATCHES||!MODEL)return;const all=suggestions(),names=Object.fromEntries(MODEL.leagues.map(l=>[l.code,l.name]));
@@ -505,8 +508,8 @@ function drawSuggest(){
     <td><b>${esc(x.team)} to win</b><br><span class="note">v ${esc(x.opp)}${x.side=='home'?' (home)':' (away)'}</span></td>
     <td class="n">${pct(x.p)}</td><td class="n"><b>${x.min.toFixed(2)}</b></td>
     <td>${x.why.map(t=>`<span class="fl">✓ ${esc(t)}</span>`).join('')}${x.warn.map(t=>`<span class="fl hot">! ${esc(t)}</span>`).join('')}</td></tr>`;
-  $('sgb').innerHTML=pool.map(row).join('')||'<tr><td colspan="5" class="note" style="padding:16px">No match has enough in its favour right now. Line-ups and price moves come in on match day, so check again then.</td></tr>';
-  $('sgd').innerHTML=doubles.length?doubles.map(([a,b])=>`<div class="card" style="margin-top:12px"><b>${esc(a.team)}</b> and <b>${esc(b.team)}</b> to win. Fair chance both win: ${pct(a.p*b.p)}. Take it only if Betpawa's double pays at least <b>${(a.min*b.min).toFixed(2)}</b>, and each leg passes on its own.</div>`).join(''):'';
+  $('sgb').innerHTML=pool.map(row).join('')||'<tr><td colspan="5" class="note" style="padding:16px">No bet: no match has enough in its favour right now. Not betting is the right call on days like this. Line-ups and price moves come in on match day, so check again then.</td></tr>';
+  $('sgd').innerHTML=doubles.length?doubles.map(([a,b])=>`<div class="card" style="margin-top:12px"><b>${esc(a.team)}</b> and <b>${esc(b.team)}</b> to win. Fair chance both win: ${pct(a.p*b.p)}. Take it only if Betpawa's double pays at least <b>${minOdds(a.p*b.p).toFixed(2)}</b> (the tax comes off the whole double's profit), and each leg is at or above its own minimum.</div>`).join(''):'';
   const near=all.filter(x=>!pool.includes(x)&&x.sc>=1).slice(0,6);
   $('sgn').innerHTML=near.length?'Close but not suggested: '+near.map(x=>`${esc(x.team)} (${x.warn.length?esc(x.warn[0].toLowerCase()):'only one point in favour'})`).join('; ')+'.':'';
 }
