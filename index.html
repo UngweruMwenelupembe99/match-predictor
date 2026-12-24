@@ -207,7 +207,7 @@ const MK=[
  ['H','Home win',(i,j)=>i>j],['D','Draw',(i,j)=>i==j],['A','Away win',(i,j)=>i<j],
  ['1X','Home or draw',(i,j)=>i>=j],['X2','Away or draw',(i,j)=>i<=j],
  ['BY','Both teams to score: yes',(i,j)=>i>0&&j>0],['BN','Both teams to score: no',(i,j)=>!(i>0&&j>0)],
- ['O15','Over 1.5 goals',(i,j)=>i+j>1],['U15','Under 1.5 goals',(i,j)=>i+j<2],
+ ['O05','Over 0.5 goals',(i,j)=>i+j>0],['O15','Over 1.5 goals',(i,j)=>i+j>1],['U15','Under 1.5 goals',(i,j)=>i+j<2],
  ['O25','Over 2.5 goals',(i,j)=>i+j>2],['U25','Under 2.5 goals',(i,j)=>i+j<3],
  ['O35','Over 3.5 goals',(i,j)=>i+j>3],['U35','Under 3.5 goals',(i,j)=>i+j<4],
  ['HO05','Home team to score',(i,j)=>i>0],['AO05','Away team to score',(i,j)=>j>0],
@@ -264,7 +264,7 @@ function update(){
   $('hn').textContent=h;$('an').textContent=a;
   $('hx').textContent=`Expected goals ${lh.toFixed(2)}`;$('ax').textContent=`Expected goals ${la.toFixed(2)}`;
   const B=Q||M;$('bar').innerHTML=[['H','var(--home)'],['D','var(--draw)'],['A','var(--away)']].map(([k,c])=>`<div style="width:${B[k]*100}%;background:${c}">${pct(B[k])}</div>`).join('');$('src').textContent=Q?'Market fair probabilities from the odds you entered. Model: '+pct(M.H)+' / '+pct(M.D)+' / '+pct(M.A)+'.':'Model probabilities. Enter bookmaker odds below for the market view, which is more accurate.';
-  $('mk').innerHTML=MK.filter(([k])=>!['1X','X2','BN','U15','U35','HO15','AO15'].includes(k)).map(([k,n])=>{const q=Q?Q[k]:null,b=q??M[k];
+  $('mk').innerHTML=MK.filter(([k])=>!['1X','X2','BN','O05','U15','U35','HO15','AO15'].includes(k)).map(([k,n])=>{const q=Q?Q[k]:null,b=q??M[k];
     return `<tr><td>${esc(n)}</td><td class="n">${pct(M[k])}</td><td class="n">${q==null?'–':pct(q)}</td><td class="n">${(1/b).toFixed(2)}</td></tr>`}).join('');
   const S=QM||P;let best=[];let cells='<div class="h"></div>'+[0,1,2,3,4,5].map(j=>`<div class="h">${j}</div>`).join('');
   const mx=Math.max(...S.slice(0,6).flatMap(r=>r.slice(0,6)));
@@ -449,7 +449,7 @@ function autoSettle(){ // closing odds and results for picks logged from "This w
     const k=MKEY[b.market];const c=e.close||{};
     if(!b.close&&e.state!='pre'&&k&&c[k]&&(!'OU'.includes(k)||c.line=='2.5')){b.close=c[k];b.closeAuto=true;ch=true}
     if(!b.result&&e.state=='post'&&e.score&&e.score[0]!=null){const h=+e.score[0],a=+e.score[1];
-      const win={H:h>a,D:h==a,A:h<a,'1X':h>=a,X2:h<=a,BY:h>0&&a>0,BN:!(h>0&&a>0),O15:h+a>1,U15:h+a<2,O25:h+a>2,U25:h+a<3,O35:h+a>3,U35:h+a<4,HO05:h>0,AO05:a>0,HCS:a==0,ACS:h==0,HO15:h>1,AO15:a>1}[b.market];
+      const win={H:h>a,D:h==a,A:h<a,'1X':h>=a,X2:h<=a,BY:h>0&&a>0,BN:!(h>0&&a>0),O05:h+a>0,O15:h+a>1,U15:h+a<2,O25:h+a>2,U25:h+a<3,O35:h+a>3,U35:h+a<4,HO05:h>0,AO05:a>0,HCS:a==0,ACS:h==0,HO15:h>1,AO15:a>1}[b.market];
       if(win!==undefined){b.result=win?'won':'lost';ch=true}}}
   if(ch){saveBets();drawLog()}}
 // ---- Suggested singles and doubles: market chance first, then form, rest, fixtures and news ----

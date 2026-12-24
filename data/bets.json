@@ -320,5 +320,97 @@
    "0",
    "3"
   ]
+ },
+ {
+  "id": "seed-2026-12-21-01",
+  "eid": "401885360",
+  "placed": "2026-12-21T18:45",
+  "league": "P1",
+  "home": "Rio Ave",
+  "away": "Benfica",
+  "market": "A",
+  "odds": 1.08,
+  "stake": null,
+  "book": "Betpawa",
+  "slip": "Accumulator 21 Dec",
+  "slipStake": 500,
+  "model": 0.7429,
+  "mkt": 0.8601,
+  "close": 1.1,
+  "closeAuto": true,
+  "result": "won",
+  "score": [
+   "2",
+   "5"
+  ]
+ },
+ {
+  "id": "seed-2026-12-21-02",
+  "eid": "401882765",
+  "placed": "2026-12-21T20:00",
+  "league": "SP1",
+  "home": "Ath Bilbao",
+  "away": "Betis",
+  "market": "BY",
+  "odds": 1.54,
+  "stake": null,
+  "book": "Betpawa",
+  "slip": "Accumulator 21 Dec",
+  "slipStake": 500,
+  "model": 0.5512,
+  "mkt": 0.5916,
+  "close": null,
+  "closeAuto": false,
+  "result": "won",
+  "score": [
+   "2",
+   "1"
+  ]
+ },
+ {
+  "id": "seed-2026-12-21-03",
+  "eid": "401879202",
+  "placed": "2026-12-21T20:00",
+  "league": "E0",
+  "home": "Chelsea",
+  "away": "Aston Villa",
+  "market": "O05",
+  "odds": 1.01,
+  "stake": null,
+  "book": "Betpawa",
+  "slip": "Accumulator 21 Dec",
+  "slipStake": 500,
+  "model": 0.9476,
+  "mkt": 0.9526,
+  "close": null,
+  "closeAuto": false,
+  "result": "won",
+  "score": [
+   "0",
+   "2"
+  ]
+ },
+ {
+  "id": "seed-2026-12-21-04",
+  "eid": "401885362",
+  "placed": "2026-12-21T20:45",
+  "league": "P1",
+  "home": "Famalicao",
+  "away": "Porto",
+  "market": "A",
+  "odds": 1.35,
+  "stake": null,
+  "book": "Betpawa",
+  "slip": "Accumulator 21 Dec",
+  "slipStake": 500,
+  "model": 0.5508,
+  "mkt": 0.7021,
+  "close": 1.345,
+  "closeAuto": true,
+  "result": "won",
+  "score": [
+   "3",
+   "4"
+  ]
  }
 ]
