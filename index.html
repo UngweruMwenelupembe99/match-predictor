@@ -332,7 +332,7 @@ function initDb(){loadBets();drawLog();
   getJSON('data/bets.json').then(seed=>{if(!Array.isArray(seed))return;const del=deleted();let ch=false;
     for(const s of seed){if(!s||!s.id||!s.placed||del.has(s.id))continue;const b=BETS.find(x=>x.id==s.id);
       if(!b){BETS.push({...s});ch=true;continue}
-      for(const k of['odds','stake','close','slip','slipStake'])if(b[k]==null&&s[k]!=null){b[k]=s[k];ch=true}}
+      for(const k of['odds','stake','close','slip','slipStake','slipPayout'])if(b[k]==null&&s[k]!=null){b[k]=s[k];ch=true}}
     if(ch){BETS.sort((a,b)=>b.placed.localeCompare(a.placed));saveBets();drawLog();autoSettle()}}).catch(()=>{})}
 function stamp(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}T${d.toTimeString().slice(0,5)}`}
 function logPick(){
@@ -361,8 +361,9 @@ function slips(){const g={};for(const b of BETS)if(b.slip)(g[b.slip]=g[b.slip]||
     const odds=live.every(b=>b.odds>1)?live.reduce((s,b)=>s*b.odds,1):null;
     const result=legs.some(b=>b.result=='lost')?'lost':legs.every(b=>b.result=='won'||b.result=='void')?'won':'';
     const fair=live.every(b=>(b.mkt??b.model))?live.reduce((s,b)=>s*(b.mkt??b.model),1):null;
-    const profit=result=='lost'&&stake?-stake:result=='won'&&stake&&odds?stake*(odds-1):null;
-    return{name,legs,stake,odds,result,fair,edge:fair&&odds?odds*fair-1:null,profit,placed:legs.map(b=>b.placed).sort()[0]}}).sort((a,b)=>b.placed.localeCompare(a.placed))}
+    const paid=legs.find(b=>b.slipPayout!=null)?.slipPayout; // actual payout after tax, when known
+    const profit=result=='lost'&&stake?-stake:result=='won'&&stake&&paid!=null?paid-stake:result=='won'&&stake&&odds?stake*(odds-1):null;
+    return{name,legs,stake,odds,result,fair,paid,edge:fair&&odds?odds*fair-1:null,profit,placed:legs.map(b=>b.placed).sort()[0]}}).sort((a,b)=>b.placed.localeCompare(a.placed))}
 const signed=(x,d=1)=>(x>0?'+':'')+(x*100).toFixed(d)+'%';
 function drawLog(){
   const inp=(c,lab,v,w)=>`<input aria-label="${lab}" class="${c}" inputmode="decimal" style="width:${w}px;min-height:36px;padding:6px" value="${v==null?'':esc(v)}">`;
@@ -397,7 +398,7 @@ function drawLog(){
     +'';
   $('slips').innerHTML=SL.map(x=>{const n=x.legs.length,res=x.result?x.result[0].toUpperCase()+x.result.slice(1):'Pending';
     return `<div class="card" style="margin-top:12px"><h3 style="margin-top:0">${esc(x.name)}</h3>
-    <p style="margin:0">${n} legs at total odds <b>${x.odds?x.odds.toFixed(2):'–'}</b>, stake <b>${x.stake??'–'}</b>: <b class="${x.result=='won'?'pos':x.result=='lost'?'neg':''}">${res}${x.profit!=null?` (${x.profit>0?'+':''}${x.profit.toFixed(2)})`:''}</b>.
+    <p style="margin:0">${n} legs at total odds <b>${x.odds?x.odds.toFixed(2):'–'}</b>, stake <b>${x.stake??'–'}</b>: <b class="${x.result=='won'?'pos':x.result=='lost'?'neg':''}">${res}${x.profit!=null?` (${x.profit>0?'+':''}${x.profit.toFixed(2)})`:''}</b>${x.paid!=null&&x.result=='won'?`, paid out ${x.paid.toFixed(2)} after tax`:''}.
     ${x.fair?` Fair chance of every leg winning: <b>${x.fair<.01?(x.fair*100).toFixed(2):(x.fair*100).toFixed(1)}%</b>, about 1 in ${Math.round(1/x.fair)}.`:''}
     ${x.edge!=null?` Edge on the slip: <span class="${x.edge>0?'pos':'neg'}">${signed(x.edge)}</span>.`:''}</p>
     ${x.edge!=null&&x.edge<0?`<p class="note" style="margin-bottom:0">Each leg's edge multiplies, so small losses on every pick add up to a big one on the slip. Legs with no value make an accumulator worse, not safer.</p>`:''}</div>`}).join('');
