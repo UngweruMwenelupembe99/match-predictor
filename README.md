@@ -7,6 +7,20 @@ A football match prediction page for 22 European leagues (Premier League, La Lig
 - `scripts/update.py` downloads results from [Football-Data.co.uk](https://www.football-data.co.uk/) and refits the model.
 - `.github/workflows/update-data.yml` runs the update every Tuesday and commits the new data. Run it by hand from the Actions tab with "Run workflow".
 
+## Suggested bets
+
+The "Suggested bets" table lists singles for upcoming matches where the market already rates the team at 40-85% and the other signals all agree: a price shortening since it opened, better form (points per game over the last six), more rest, the opponent's cup or European fixture just before or after, missing regulars in the confirmed line-ups and injury doubts. Anything against the pick, such as the team's own rotation risk or a drifting price, rules it out. Each pick shows the minimum Betpawa odds worth taking (fair odds plus 2%), and doubles pair the top picks from different matches. These signals haven't been backtested; picks logged from the table are marked so the pick log can measure them.
+
+## Bet log and value flags
+
+The pick log records each bet with your odds, stake, result and profit, and compares it with the market:
+
+- **Edge**: your odds times the market's fair chance, minus 1. Picks at least 2% better than fair are marked **Value**; Check a price also says "Value bet" or "No value" and the lowest odds that would be value.
+- **Summary**: hit rate next to the break-even hit rate for the odds you took, average odds, profit, return on stake, average edge, value picks and closing line value.
+- **Add a bet by hand** logs a bet placed elsewhere or on a match the page can't analyse. Odds and stakes can be edited in the log.
+- **Accumulators**: legs with the same accumulator name form one slip. The log shows its total odds, the fair chance of every leg winning, the slip's edge and its profit, which counts once in the summary.
+- **`data/bets.json`** holds bets kept in the repository. They join each browser's log once (deleting one there keeps it deleted), and odds or stakes added to the file later fill in blanks.
+
 ## News and price watcher
 
 `scripts/watch.py` runs every 15 minutes (`.github/workflows/watch.yml`) and fills the "This week" table:
